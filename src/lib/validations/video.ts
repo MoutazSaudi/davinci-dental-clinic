@@ -14,7 +14,6 @@ export function videoMetadataError(name: string, type: string, size: number) {
 
 // These messages are safe to return to clients: no native error messages or paths.
 export const VIDEO_STORAGE_ERROR_MESSAGES = {
-  storageUnavailable: "This hosting runtime does not support persistent local video storage. Ask the server owner to configure a supported persistent filesystem.",
   storageNotConfigured: "Video storage is not configured. Ask the server owner to set VIDEO_UPLOAD_DIR to a writable persistent directory.",
   storageInvalidPath: "The video storage configuration is invalid. VIDEO_UPLOAD_DIR contains an invalid path character.",
   storageDirectoryFailed: "The application could not create the video upload directory. Ask the server owner to check the configured directory and its parent directories.",

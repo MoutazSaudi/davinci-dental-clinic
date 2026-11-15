@@ -7,6 +7,7 @@ import { join, relative } from "node:path";
 import { tmpdir } from "node:os";
 import { PrismaClient } from "@prisma/client";
 import fs from "node:fs/promises";
+import { NextResponse } from "next/server";
 import { MAX_VIDEO_BYTES, VIDEO_STORAGE_ERROR_MESSAGES } from "../src/lib/validations/video";
 import { webmFixture } from "./video-fixtures";
 
@@ -73,21 +74,58 @@ test("video upload API and database lifecycle in an isolated PostgreSQL schema",
       assert.equal(delivered.status, 206);
       assert.deepEqual(Buffer.from(await delivered.arrayBuffer()), mp4.subarray(1024, 2048));
     });
+    await t.test("authorized uploads succeed with hosting environment variables set", async child => {
+      const flags = ["VERCEL", "NETLIFY", "AWS_LAMBDA_FUNCTION_NAME"] as const;
+      const previous = new Map(flags.map(flag => [flag, process.env[flag]]));
+      try {
+        for (const enabled of [[flags[0]], [flags[1]], [flags[2]], [...flags]]) {
+          await child.test(enabled.join(", "), async () => {
+            for (const flag of flags) delete process.env[flag];
+            for (const flag of enabled) process.env[flag] = "present";
+            const response = await route.POST(request(mp4));
+            assert.equal(response.status, 201);
+            const active = await response.json();
+            assert.deepEqual(active, await getActiveVideo());
+            assert.ok(!JSON.stringify(active).includes(directory));
+            const filename = active.url.split("/").pop();
+            assert.ok(filename);
+            assert.deepEqual(await files(), [filename]);
+            const delivered = await serveVideo(new Request("http://localhost", { headers: { range: "bytes=0-15" } }), filename);
+            assert.equal(delivered.status, 206);
+            assert.deepEqual(Buffer.from(await delivered.arrayBuffer()), mp4.subarray(0, 16));
+          });
+        }
+      } finally {
+        for (const [flag, value] of previous) {
+          if (value === undefined) delete process.env[flag]; else process.env[flag] = value;
+        }
+      }
+    });
     await t.test("storage failures return safe actionable responses and preserve the active video", async child => {
       const previous = await getActiveVideo();
       for (const [operation, errno, code, status] of [
+        ["mkdir", "ENOENT", "storageDirectoryFailed", 500],
         ["mkdir", "EACCES", "storagePermissionDenied", 503],
+        ["mkdir", "EPERM", "storagePermissionDenied", 503],
         ["mkdir", "EROFS", "storageReadOnly", 503],
         ["mkdir", "ENOTDIR", "storageDirectoryFailed", 500],
         ["writeFile", "ENOSPC", "storageError", 500],
+        ["writeFile", "ENOENT", "storageError", 500],
       ] as const) {
-        await child.test(code, async scenario => {
-          const log = scenario.mock.method(console, "error", () => undefined);
+        await child.test(`${operation}: ${errno}`, async scenario => {
+          const order: string[] = [];
+          const log = scenario.mock.method(console, "error", () => { order.push("log"); });
+          const originalJson = NextResponse.json;
+          scenario.mock.method(NextResponse, "json", (...args: Parameters<typeof NextResponse.json>) => {
+            order.push("response");
+            return originalJson(...args);
+          });
           scenario.mock.method(fs, operation, async () => { throw Object.assign(new Error("Sensitive filesystem information /private/server/path"), { code: errno }); });
           const response = await route.POST(request(mp4));
           assert.equal(response.status, status);
           const body = await response.json();
           assert.deepEqual(body, { error: code, message: VIDEO_STORAGE_ERROR_MESSAGES[code] });
+          assert.deepEqual(order, ["log", "response"], "Native errno is logged before the public response is created");
           assert.ok(!JSON.stringify(body).includes("/private"));
           assert.ok(!("stack" in body));
           assert.deepEqual(log.mock.calls[0].arguments[1], { operation: operation === "mkdir" ? "createDirectory" : "write", code: errno });
@@ -95,6 +133,25 @@ test("video upload API and database lifecycle in an isolated PostgreSQL schema",
           assert.equal((await files()).length, 1);
         });
       }
+    });
+    await t.test("unexpected request I/O errors retain their code in logs and return a safe generic 500", async child => {
+      const order: string[] = [];
+      const log = child.mock.method(console, "error", () => { order.push("log"); });
+      const originalJson = NextResponse.json;
+      child.mock.method(NextResponse, "json", (...args: Parameters<typeof NextResponse.json>) => {
+        order.push("response");
+        return originalJson(...args);
+      });
+      const upload = request(mp4);
+      assert.ok(upload.body);
+      child.mock.method(upload.body, "getReader", () => { throw Object.assign(new Error("Sensitive filesystem information /private/server/path"), { code: "EIO" }); });
+      const previous = await getActiveVideo();
+      const response = await route.POST(upload);
+      assert.equal(response.status, 500);
+      assert.deepEqual(await response.json(), { error: "uploadFailed" });
+      assert.deepEqual(log.mock.calls[0].arguments, ["Video management failed", { code: "EIO" }]);
+      assert.deepEqual(order, ["log", "response"]);
+      assert.deepEqual(await getActiveVideo(), previous);
     });
     await t.test("oversize, invalid and interrupted uploads preserve previous setting and file", async () => {
       const previous = await getActiveVideo();

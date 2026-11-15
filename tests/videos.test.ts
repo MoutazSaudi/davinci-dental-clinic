@@ -104,8 +104,8 @@ test("UUID storage, GET/HEAD/ranges, symlink/path isolation, original fallback p
   }
 });
 
-test("storage distinguishes missing production config, invalid paths and ephemeral runtimes", t => {
-  const keys = ["VIDEO_UPLOAD_DIR", "NODE_ENV", "VERCEL", "NETLIFY", "AWS_LAMBDA_FUNCTION_NAME"];
+test("storage distinguishes missing production config and invalid paths", t => {
+  const keys = ["VIDEO_UPLOAD_DIR", "NODE_ENV"];
   const previous = new Map(keys.map(key => [key, process.env[key]]));
   const log = t.mock.method(console, "error", () => undefined);
   try {
@@ -127,15 +127,46 @@ test("storage distinguishes missing production config, invalid paths and ephemer
     const absolute = `${tmpdir()}/uploads/./videos/../videos`;
     process.env.VIDEO_UPLOAD_DIR = absolute;
     assert.equal(videoStorageDirectory(), absolute, "Absolute configuration is preserved verbatim");
-    process.env.VERCEL = "1";
-    assert.throws(videoStorageDirectory, { code: "storageUnavailable" });
     assert.deepEqual(log.mock.calls.map(call => call.arguments[1]), [
-      { code: "MISSING_VIDEO_UPLOAD_DIR" }, { code: "INVALID_VIDEO_UPLOAD_DIR" }, { code: "UNSUPPORTED_RUNTIME" },
+      { code: "MISSING_VIDEO_UPLOAD_DIR" }, { code: "INVALID_VIDEO_UPLOAD_DIR" },
     ]);
   } finally {
     for (const [key, value] of previous) {
       if (value === undefined) delete process.env[key]; else process.env[key] = value;
     }
+  }
+});
+
+test("local video storage and range delivery work with hosting environment variables set", async t => {
+  const directory = await mkdtemp(join(tmpdir(), "davinci-storage-host-flags-"));
+  const flags = ["VERCEL", "NETLIFY", "AWS_LAMBDA_FUNCTION_NAME"] as const;
+  const keys = ["VIDEO_UPLOAD_DIR", "NODE_ENV", ...flags];
+  const previous = new Map(keys.map(key => [key, process.env[key]]));
+  t.after(async () => {
+    for (const [key, value] of previous) {
+      if (value === undefined) delete process.env[key]; else process.env[key] = value;
+    }
+    await rm(directory, { recursive: true, force: true });
+  });
+  process.env.VIDEO_UPLOAD_DIR = relative(process.cwd(), join(directory, "uploads", "videos"));
+  Object.assign(process.env, { NODE_ENV: "production" });
+  const bytes = webmFixture();
+  for (const enabled of [[flags[0]], [flags[1]], [flags[2]], [...flags]]) {
+    await t.test(enabled.join(", "), async child => {
+      for (const flag of flags) delete process.env[flag];
+      for (const flag of enabled) process.env[flag] = "present";
+      const log = child.mock.method(console, "error", () => undefined);
+      const path = await storeVideo(bytes, "webm");
+      const filename = path.split("/").pop()!;
+      assert.equal(path, `uploads/videos/${filename}`);
+      assert.deepEqual(await readFile(join(directory, "uploads", "videos", filename)), bytes);
+      const response = await serveVideo(new Request("http://localhost", { headers: { range: "bytes=0-15" } }), filename);
+      assert.equal(response.status, 206);
+      assert.deepEqual(Buffer.from(await response.arrayBuffer()), bytes.subarray(0, 16));
+      await deleteManagedVideo(path);
+      assert.deepEqual(await readdir(join(directory, "uploads", "videos")), []);
+      assert.equal(log.mock.callCount(), 0);
+    });
   }
 });
 
@@ -162,12 +193,14 @@ test("storage classifies filesystem errors and logs the real errno without raw m
     await rm(directory, { recursive: true, force: true });
   });
   for (const [operation, errno, code, status] of [
+    ["mkdir", "ENOENT", "storageDirectoryFailed", 500],
     ["mkdir", "EACCES", "storagePermissionDenied", 503],
     ["mkdir", "EPERM", "storagePermissionDenied", 503],
     ["mkdir", "EROFS", "storageReadOnly", 503],
     ["mkdir", "ENOTDIR", "storageDirectoryFailed", 500],
     ["writeFile", "EACCES", "storagePermissionDenied", 503],
     ["writeFile", "EROFS", "storageReadOnly", 503],
+    ["writeFile", "ENOENT", "storageError", 500],
     ["writeFile", "ENOSPC", "storageError", 500],
   ] as const) {
     await t.test(`${operation}: ${errno}`, async child => {

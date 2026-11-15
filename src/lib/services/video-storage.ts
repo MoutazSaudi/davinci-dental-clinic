@@ -7,11 +7,6 @@ import { MANAGED_VIDEO_FILENAME, MAX_VIDEO_BYTES, VideoUploadError } from "@/lib
 
 export function videoStorageDirectory() {
   const configured = process.env.VIDEO_UPLOAD_DIR;
-  // Serverless filesystems cannot satisfy the required persistent storage contract.
-  if (process.env.VERCEL || process.env.NETLIFY || process.env.AWS_LAMBDA_FUNCTION_NAME) {
-    console.error("[video-storage] Persistent local storage is unsupported by this runtime.", { code: "UNSUPPORTED_RUNTIME" });
-    throw new VideoUploadError("storageUnavailable", 503);
-  }
   if (configured?.includes("\0")) {
     console.error("[video-storage] VIDEO_UPLOAD_DIR contains an invalid path character.", { code: "INVALID_VIDEO_UPLOAD_DIR" });
     throw new VideoUploadError("storageInvalidPath", 503);
@@ -21,7 +16,7 @@ export function videoStorageDirectory() {
     throw new VideoUploadError("storageNotConfigured", 503);
   }
   const directory = configured || "uploads/videos";
-  return isAbsolute(directory) ? directory : resolve(process.cwd(), directory);
+  return isAbsolute(directory) ? directory : resolve(/* turbopackIgnore: true */ process.cwd(), directory);
 }
 
 type StorageOperation = "createDirectory" | "write" | "read" | "cleanup";

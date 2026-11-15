@@ -47,26 +47,21 @@ in the value returns `storageInvalidPath`. Directory creation, writes, cleanup
 and delivery all use this same resolved filesystem directory. Public URLs are
 generated independently as `/media/videos/<uuid>.<extension>` and never include
 the absolute server path.
-Setting a path does not itself make the disk
-persistent: the operator must provision the mount described above. Known
-serverless runtimes (Vercel, Netlify and AWS Lambda) are rejected because their
-local filesystems do not satisfy this storage contract. Do not deploy this
-feature to an ephemeral/read-only host without a supported persistent volume.
-No cloud storage provider is used.
+The application attempts local filesystem operations regardless of hosting
+environment variables. Setting a path does not itself make the disk persistent:
+deployment must preserve the directory or mount described above. Successful
+filesystem operations verify current access, not persistence across restarts
+or deployments. No cloud storage provider is used.
 
 ## Troubleshooting without a production terminal
 
-The previous `storageUnavailable` code combined missing configuration, relative
-paths and unsupported serverless runtimes. It was thrown **before** directory
-creation, so that error alone did not identify a filesystem permission problem.
-The upload API now returns a safe English `message` alongside the specific
+The upload API returns a safe English `message` alongside the specific
 `error` code; the dashboard displays the corresponding Arabic/English message.
 
 | Error | Meaning / server-owner action |
 | --- | --- |
 | `storageNotConfigured` | Set `VIDEO_UPLOAD_DIR` in the **running application's** environment. |
 | `storageInvalidPath` | Remove invalid path characters (null bytes). Relative and absolute paths are accepted. |
-| `storageUnavailable` | A known unsupported serverless runtime was detected; persistent filesystem hosting is required. |
 | `storageDirectoryFailed` | Recursive directory creation failed; check that every existing path component is a directory and the configured location is valid. |
 | `storagePermissionDenied` | The operation failed with `EACCES`/`EPERM`; grant the Node.js process access to the target/parent directory. |
 | `storageReadOnly` | The operation failed with `EROFS`; provide a writable persistent mount. |
@@ -75,6 +70,20 @@ The upload API now returns a safe English `message` alongside the specific
 Server logs include `[video-storage]`, the operation and actual filesystem errno
 (e.g. `ENOSPC`), or a specific configuration diagnostic. Native error messages,
 absolute paths and stack traces are never included in upload error responses.
+
+`VERCEL`, `NETLIFY` and `AWS_LAMBDA_FUNCTION_NAME` do not affect video storage.
+Uploads attempt directory creation and file writes even when these variables
+are set, and actual filesystem failures are reported using the codes above.
+
+Filesystem errors are logged with their original errno before mapping to
+`storagePermissionDenied`, `storageReadOnly`, `storageDirectoryFailed` or
+`storageError`. The route catch preserves those mapped codes; unexpected errors
+log their code and return `uploadFailed` with HTTP 500. The media delivery route
+has a separate empty-body 503 response and cannot account for a JSON upload
+response. The current upload handler includes both `error` and a safe `message`
+for storage errors. If the actual production body contains only `error`, verify
+the deployed revision and request routing against this checkout. Production
+logs and deployment evidence are needed to determine the production cause.
 
 Changing `.env.example` or your local Git-ignored `.env` does not configure a
 GitHub deployment's runtime. If the deployment platform exposes environment
@@ -120,6 +129,8 @@ symbolic-link/path rejection using isolated temporary storage.
 local PostgreSQL database and applies migrations to an isolated disposable
 schema. It checks real transactions, concurrency, authorization and MP4 uploads
 using the existing clinic video and a small locally recorded WebM fixture.
+Both suites cover successful local uploads/delivery with each hosting variable
+set individually and with all three set together.
 Tests never replace the live active setting. Set `VIDEO_TEST_BUILD=true` when
 running the integration suite to also build against its isolated schema and
 assert both generated homepages contain the saved video URL.

@@ -13,7 +13,10 @@ function failure(error: unknown) {
     const message = isVideoStorageErrorCode(error.code) ? VIDEO_STORAGE_ERROR_MESSAGES[error.code] : undefined;
     return NextResponse.json({ error: error.code, ...(message ? { message } : {}) }, { status: error.status });
   }
-  console.error("Video management failed");
+  // Preserve an unexpected I/O error's code without logging its native message,
+  // stack or paths. Expected storage errors are already logged before mapping.
+  const code = typeof error === "object" && error !== null && "code" in error && typeof error.code === "string" ? error.code : "UNKNOWN";
+  console.error("Video management failed", { code });
   return NextResponse.json({ error: "uploadFailed" }, { status: 500 });
 }
 
