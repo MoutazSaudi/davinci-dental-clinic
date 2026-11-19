@@ -1,10 +1,10 @@
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
+export const runtime = "nodejs";
 
-import { mkdir, writeFile } from "node:fs/promises";
-import { join } from "node:path";
 import { NextResponse } from "next/server";
 import { requirePermissionApi } from "@/lib/auth";
+import { storeImage } from "@/lib/services/image-storage";
 
 export async function POST(req: Request) {
   const auth = await requirePermissionApi("GALLERY");
@@ -22,21 +22,12 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Only image files are allowed" }, { status: 400 });
     }
 
-    const uploadsDir = join(process.cwd(), "public", "uploads");
-    await mkdir(uploadsDir, { recursive: true });
-
-    const originalName = file.name || "upload";
-    const safeName = originalName.replace(/[^a-zA-Z0-9._-]/g, "-").replace(/-+/g, "-");
-    const finalName = `${Date.now()}-${safeName}`;
-    const filePath = join(uploadsDir, finalName);
-    const bytes = Buffer.from(await file.arrayBuffer());
-
-    await writeFile(filePath, bytes);
-
-    return NextResponse.json({ url: `/uploads/${finalName}` }, { status: 201 });
+    const url = await storeImage(file);
+    return NextResponse.json({ url }, { status: 201 });
   } catch (error) {
+    console.error("Image upload failed", { code: error && typeof error === "object" && "code" in error ? error.code : "UNKNOWN" });
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Upload failed" },
+      { error: "Upload failed" },
       { status: 500 },
     );
   }

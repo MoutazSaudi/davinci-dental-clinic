@@ -15,6 +15,8 @@
     "db:studio": "prisma studio",
     "test:appointments": "node --import ./tests/server-only.mjs --import tsx --test --test-isolation=none tests/appointments.test.ts",
     "test:videos": "node --import ./tests/server-only.mjs --import tsx --test --test-isolation=none tests/videos.test.ts",
+    "test:production-fixes": "node --import ./tests/server-only.mjs --import tsx --test --test-isolation=none tests/production-fixes.test.ts",
+    "test:uploads:production": "node --import ./tests/server-only.mjs --import tsx --test --test-isolation=none tests/uploads.production.test.ts",
     "test:videos:integration": "node --env-file=.env --import ./tests/server-only.mjs --import tsx --test --test-isolation=none tests/videos.integration.test.ts",
     "test:appointments:integration": "node --env-file=.env --import ./tests/server-only.mjs --import tsx --test --test-isolation=none tests/appointments.integration.test.ts"
   },

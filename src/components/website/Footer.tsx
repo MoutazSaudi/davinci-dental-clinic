@@ -105,11 +105,11 @@ export function Footer({ locale, footer, nav }: FooterProps) {
               <li className="flex items-start gap-3">
                 <PhoneIcon className="mt-0.5 h-4 w-4 shrink-0 text-gold/80" />
                 <a
-                  href="tel:+963980677113"
+                  href={`tel:${footer.phone.replace(/\s/g, "")}`}
                   dir="ltr"
                   className="transition-colors hover:text-white"
                 >
-                  +963 980 677 113
+                  {footer.phone}
                 </a>
               </li>
               <li className="flex items-start gap-3">

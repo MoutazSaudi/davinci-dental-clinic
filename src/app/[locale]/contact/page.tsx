@@ -28,10 +28,10 @@ export const dynamic = "force-dynamic";
    Derived numbers — single source of truth: seo.ts
    ═══════════════════════════════════════════════════ */
 
-// wa.me requires digits only (no +, no spaces) — 963980677113
+// wa.me requires digits only (no +, no spaces).
 const WHATSAPP_NUMBER = seoDefaults.whatsappNumber;
 
-// tel: accepts the leading + — +963980677113
+// tel: accepts the leading +.
 const CALL_NUMBER = seoDefaults.callNumber;
 
 const MAP_EMBED_SRC =

@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import { DoctorAdmin, DoctorDraft, emptyDoctorDraft } from "./types";
 import ImageUploader from "@/components/admin/ImageUploader";
 import { useAdminT } from "@/app/hooks/useAdminT";
+import { doctorSchema } from "@/lib/validations/doctor";
 
 interface DoctorFormProps {
   open: boolean;
@@ -51,6 +52,9 @@ export default function DoctorForm({
     if (!draft.name.en.trim() || !draft.name.ar.trim())
       return setError(t.doctors.errorNames);
 
+    const parsed = doctorSchema.safeParse({ ...draft, image: draft.image ?? undefined });
+    if (!parsed.success) return setError(t.doctors.errorSaveFailed);
+
     setSaving(true);
     try {
       const url = editing
@@ -61,7 +65,7 @@ export default function DoctorForm({
       const res = await fetch(url, {
         method,
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(draft),
+        body: JSON.stringify(parsed.data),
       });
 
       if (!res.ok) {
@@ -260,6 +264,8 @@ export default function DoctorForm({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <Field label={t.doctors.instagramUrl}>
                 <input
+                  name="instagram"
+                  required={false}
                   className="w-full p-2 border rounded text-sm"
                   value={draft.instagram ?? ""}
                   onChange={(e) =>
@@ -270,6 +276,8 @@ export default function DoctorForm({
               </Field>
               <Field label={t.doctors.linkedinUrl}>
                 <input
+                  name="linkedin"
+                  required={false}
                   className="w-full p-2 border rounded text-sm"
                   value={draft.linkedin ?? ""}
                   onChange={(e) =>

@@ -6,27 +6,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import prisma from "@/lib/prisma";
 import { requirePermissionApi } from "@/lib/auth";
-
-const doctorSchema = z.object({
-  slug: z.string().trim().min(1, "Slug is required"),
-  name: z.object({
-    en: z.string().trim().min(1, "English name is required"),
-    ar: z.string().trim().min(1, "Arabic name is required"),
-  }),
-  specialization: z.object({
-    en: z.string().trim().optional(),
-    ar: z.string().trim().optional(),
-  }),
-  bio: z.object({
-    en: z.string().trim().optional(),
-    ar: z.string().trim().optional(),
-  }),
-  image: z.string().trim().optional(),
-  instagram: z.string().trim().optional(),
-  linkedin: z.string().trim().optional(),
-  sortOrder: z.number().int().optional(),
-  status: z.enum(["DRAFT", "PUBLISHED", "ARCHIVED"]).optional(),
-});
+import { doctorSchema } from "@/lib/validations/doctor";
 
 type DoctorWithRelations = {
   id: string;
@@ -95,8 +75,8 @@ export async function POST(req: Request) {
       data: {
         slug: p.slug,
         image: p.image || null,
-        instagram: p.instagram || null,
-        linkedin: p.linkedin || null,
+        instagram: p.instagram ?? null,
+        linkedin: p.linkedin ?? null,
         sortOrder: p.sortOrder ?? 0,
         status: p.status ?? "PUBLISHED",
         translations: {
@@ -155,8 +135,8 @@ export async function PUT(req: Request) {
       data: {
         slug: p.slug,
         image: p.image || null,
-        instagram: p.instagram || null,
-        linkedin: p.linkedin || null,
+        instagram: p.instagram,
+        linkedin: p.linkedin,
         sortOrder: p.sortOrder ?? 0,
         status: p.status ?? "PUBLISHED",
         translations: {

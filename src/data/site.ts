@@ -38,10 +38,12 @@ export const siteConfig = {
   },
 } as const;
 
+const clinicPhoneNumber = "+963 980355907";
+
 export const clinicContactData = {
-  phone: "+963 980 677 113",
-  call: "+963 980 677 113",
-  whatsapp: "+963 980 677 113",
+  phone: clinicPhoneNumber,
+  call: clinicPhoneNumber,
+  whatsapp: clinicPhoneNumber,
   email: "info.davincidental@gmail.com",
 
   address: {
