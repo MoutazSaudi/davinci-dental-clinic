@@ -15,7 +15,7 @@
 //   const isArabic = safeLocale === "ar";
 
 //   return {
-//     title: isArabic ? "المدونة | عيادة دمشق" : "Blog | Damascus Dental Clinic",
+//     title: isArabic ? "المدونة | عيادة أمل للأسنان" : "Blog | Amal Dental Clinic",
 //     description: isArabic ? "مقالات حول العناية بالأسنان، الابتسامة، والقرارات العلاجية اليومية." : "Articles on dental care, smile planning, and everyday oral-health decisions.",
 //     alternates: {
 //       languages: {

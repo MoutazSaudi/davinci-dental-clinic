@@ -530,14 +530,14 @@ export function HeroSection({ locale, content, slides }: HeroSectionProps) {
 
                       <ProfileItem>
                         {isRtl
-                          ? "أخصائي أول تقويم الأسنان في الإمارات العربية المتحدة منذ 2009 وحتى الآن"
-                          : "Senior Orthodontist in the United Arab Emirates since 2009"}
+                          ? "أخصائي أول تقويم الأسنان منذ 2009"
+                          : "Senior Orthodontist since 2009"}
                       </ProfileItem>
 
                       <ProfileItem>
                         {isRtl
-                          ? "رئيس قسم تقويم الأسنان في مركز دافينشي للأسنان، أبوظبي، الإمارات العربية المتحدة منذ 2016 وحتى الآن"
-                          : "Head of the Orthodontics Department at Davinci Dental Clinic, Abu Dhabi, UAE, since 2016"}
+                          ? "رئيس قسم تقويم الأسنان منذ 2016"
+                          : "Head of the Orthodontics Department since 2016"}
                       </ProfileItem>
                     </div>
                   </section>

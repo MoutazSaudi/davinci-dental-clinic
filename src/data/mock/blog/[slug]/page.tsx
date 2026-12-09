@@ -23,7 +23,7 @@
 //   }
 
 //   return {
-//     title: `${post.title} | Damascus Dental Clinic`,
+//     title: `${post.title} | Amal Dental Clinic`,
 //     description: post.excerpt,
 //     alternates: {
 //       languages: {

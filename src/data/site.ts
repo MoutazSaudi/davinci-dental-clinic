@@ -1,20 +1,22 @@
 
 export const siteConfig = {
-  baseUrl: "https://davincidental.org",
+  baseUrl:
+    process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/+$/, "") ||
+    "http://localhost:3000",
 
   siteName: {
-    ar: "دافينشي لطب الأسنان",
-    en: "Davinci Dental Clinic",
+    ar: "عيادة أمل للأسنان",
+    en: "Amal Dental Clinic",
   },
 
   defaultTitle: {
-    ar: "دافينشي لطب الأسنان — دمشق وأبوظبي",
-    en: "Davinci Dental Clinic — Damascus & Abu Dhabi",
+    ar: "عيادة أمل للأسنان — دمشق",
+    en: "Amal Dental Clinic — Damascus",
   },
 
   defaultDescription: {
-    ar: "دافينشي لطب الأسنان — رعاية متخصصة في تقويم الأسنان وآلام الوجه والمفصل الفكي الصدغي. فرعان في دمشق وأبوظبي.",
-    en: "Davinci Dental Clinic — specialized care in orthodontics, orofacial pain and TMJ. Two branches in Damascus and Abu Dhabi.",
+    ar: "عيادة أمل للأسنان في دمشق، سوريا. نقدم خدمات تقويم الأسنان وزراعة الأسنان وعلاج المفصل الفكي ورعاية صحة الفم.",
+    en: "Amal Dental Clinic in Damascus, Syria, offers orthodontics, dental implants, TMJ care, and general oral health services.",
   },
 
   ogLocale: {

@@ -295,8 +295,8 @@ export default async function ContactPage({
                 <iframe
                   title={
                     isArabic
-                      ? "موقع دافينشي لطب الأسنان على الخريطة"
-                      : "Davinci Dental Clinic on map"
+                      ? "موقع عيادة أمل للأسنان على الخريطة"
+                      : "Amal Dental Clinic on map"
                   }
                   src={MAP_EMBED_SRC}
                   loading="lazy"

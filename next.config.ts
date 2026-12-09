@@ -12,10 +12,6 @@ const nextConfig: NextConfig = {
         protocol: 'https',
         hostname: 'davincidental.ae',
       },
-      {
-        protocol: 'https',
-        hostname: 'davincidental.bg',
-      },
     ],
   },
 };

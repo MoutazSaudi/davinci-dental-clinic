@@ -115,7 +115,7 @@ test("doctor API normalizes social fields for create/update and preserves omitte
 
 test("image upload returns a retrievable URL; existing files, HEAD and path isolation", async t => {
   const cwd = process.cwd();
-  const directory = await mkdtemp(join(tmpdir(), "davinci-images-"));
+  const directory = await mkdtemp(join(tmpdir(), "dental-clinic-images-"));
   const previous = process.env.AUTH_ENABLED;
   process.env.AUTH_ENABLED = "false";
   process.chdir(directory);

@@ -57,7 +57,7 @@ test("range parsing covers seeking, suffixes, open ranges and invalid ranges", (
 });
 
 test("UUID storage, GET/HEAD/ranges, symlink/path isolation, original fallback protection", async () => {
-  const directory = await mkdtemp(join(tmpdir(), "davinci-video-"));
+  const directory = await mkdtemp(join(tmpdir(), "dental-clinic-video-"));
   const previous = process.env.VIDEO_UPLOAD_DIR;
   process.env.VIDEO_UPLOAD_DIR = join(directory, "uploads", "videos");
   try {
@@ -138,7 +138,7 @@ test("storage distinguishes missing production config and invalid paths", t => {
 });
 
 test("local video storage and range delivery work with hosting environment variables set", async t => {
-  const directory = await mkdtemp(join(tmpdir(), "davinci-storage-host-flags-"));
+  const directory = await mkdtemp(join(tmpdir(), "dental-clinic-storage-host-flags-"));
   const flags = ["VERCEL", "NETLIFY", "AWS_LAMBDA_FUNCTION_NAME"] as const;
   const keys = ["VIDEO_UPLOAD_DIR", "NODE_ENV", ...flags];
   const previous = new Map(keys.map(key => [key, process.env[key]]));
@@ -171,7 +171,7 @@ test("local video storage and range delivery work with hosting environment varia
 });
 
 test("storage creates missing nested directories without manual setup", async t => {
-  const directory = await mkdtemp(join(tmpdir(), "davinci-storage-create-"));
+  const directory = await mkdtemp(join(tmpdir(), "dental-clinic-storage-create-"));
   const previous = process.env.VIDEO_UPLOAD_DIR;
   const absoluteDirectory = join(directory, "missing", "uploads", "videos");
   process.env.VIDEO_UPLOAD_DIR = relative(process.cwd(), absoluteDirectory);
@@ -185,7 +185,7 @@ test("storage creates missing nested directories without manual setup", async t 
 });
 
 test("storage classifies filesystem errors and logs the real errno without raw messages", async t => {
-  const directory = await mkdtemp(join(tmpdir(), "davinci-storage-errors-"));
+  const directory = await mkdtemp(join(tmpdir(), "dental-clinic-storage-errors-"));
   const previous = process.env.VIDEO_UPLOAD_DIR;
   process.env.VIDEO_UPLOAD_DIR = directory;
   t.after(async () => {

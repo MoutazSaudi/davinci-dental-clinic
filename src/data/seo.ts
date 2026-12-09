@@ -40,10 +40,10 @@ export type PageSeoEntry = {
 export const seoDefaults = {
   defaultOgImage: "/images/doctors/DrMuhanad.jpeg",
   defaultOgImageAlt: {
-    ar: "عيادة دافينشي لطب الأسنان — دمشق",
-    en: "Davinci Dental Clinic — Damascus",
+    ar: "عيادة أمل للأسنان — دمشق",
+    en: "Amal Dental Clinic — Damascus",
   },
-  logoPath: "/logo.png",
+  logoPath: "/amal-logo.png",
   whatsappNumber: clinicContactData.whatsapp.replace(/\D/g, ""),
   callNumber: clinicContactData.call.replace(/\s/g, ""),
 } as const;
@@ -59,8 +59,8 @@ export const geoData = {
   streetAddress: { ar: "المزرعة", en: "Al-Mazraa" } as LocalizedString,
   mapsUrl: "https://maps.google.com/?q=Al-Mazraa+Damascus+Syria",
   areaServed: {
-    ar: ["سوريا", "دمشق", "الإمارات", "أبوظبي"],
-    en: ["Syria", "Damascus", "UAE", "Abu Dhabi"],
+    ar: ["سوريا"],
+    en: ["Syria"],
   } as LocalizedList,
   openingHours: [
     {
@@ -185,12 +185,12 @@ export const pageSeo: Record<PageKey, PageSeoEntry> = {
     path: "",
     schemaType: "WebPage",
     title: {
-      ar: "دافينشي لطب الأسنان — تقويم وزراعة وعلاج المفصل الفكي | دمشق",
-      en: "Davinci Dental Clinic — Orthodontics, Implants & TMJ Care | Damascus",
+      ar: "عيادة أمل للأسنان — تقويم وزراعة وعلاج المفصل الفكي | دمشق",
+      en: "Amal Dental Clinic — Orthodontics, Implants & TMJ Care | Damascus",
     },
     description: {
-      ar: "عيادة دافينشي لطب الأسنان في دمشق — أخصائي تقويم أسنان، تقويم شفاف ومعدني للكبار والأطفال، زراعة أسنان، وعلاج المفصل الفكي الصدغي. احجز استشارتك.",
-      en: "Davinci Dental Clinic in Damascus — orthodontist, clear & metal braces for adults and kids, dental implants, and TMJ treatment. Book your consultation.",
+      ar: "عيادة أمل للأسنان في دمشق — خدمات تقويم الأسنان للكبار والأطفال، وزراعة الأسنان، وعلاج المفصل الفكي الصدغي. احجز استشارتك.",
+      en: "Amal Dental Clinic in Damascus offers orthodontic care for adults and children, dental implants, and TMJ treatment. Book a consultation.",
     },
     keywords: {
       ar: [
@@ -199,7 +199,7 @@ export const pageSeo: Record<PageKey, PageSeoEntry> = {
         "زراعة الأسنان في سوريا",
         "علاج المفصل الفكي الصدغي",
         "عيادة أسنان في دمشق",
-        "دافينشي لطب الأسنان",
+        "عيادة أمل للأسنان",
       ],
       en: [
         "best orthodontist in Syria",
@@ -207,7 +207,7 @@ export const pageSeo: Record<PageKey, PageSeoEntry> = {
         "dental implants Syria",
         "TMJ treatment Damascus",
         "dental clinic Damascus",
-        "Davinci Dental Clinic",
+        "Amal Dental Clinic",
       ],
     },
     faqs: [
@@ -248,23 +248,23 @@ export const pageSeo: Record<PageKey, PageSeoEntry> = {
     path: "about",
     schemaType: "AboutPage",
     title: {
-      ar: "من نحن | دافينشي لطب الأسنان — دمشق وأبوظبي",
-      en: "About Us | Davinci Dental Clinic — Damascus & Abu Dhabi",
+      ar: "من نحن | عيادة أمل للأسنان — دمشق",
+      en: "About Us | Amal Dental Clinic — Damascus",
     },
     description: {
-      ar: "دافينشي لطب الأسنان — رعاية متخصصة في تقويم الأسنان وآلام الوجه والمفصل الفكي الصدغي. فرعان في دمشق وأبوظبي، بخبرة أكاديمية من جامعة USC.",
-      en: "Davinci Dental Clinic — specialized care in orthodontics, orofacial pain and TMJ. Two branches in Damascus and Abu Dhabi, with academic training from USC.",
+      ar: "عيادة أمل للأسنان في دمشق تقدم رعاية متخصصة في تقويم الأسنان وآلام الوجه والمفصل الفكي الصدغي، مع خبرة أكاديمية من جامعة USC.",
+      en: "Amal Dental Clinic in Damascus provides orthodontic, orofacial pain, and TMJ care, supported by academic training from USC.",
     },
     keywords: {
       ar: [
-        "عن دافينشي لطب الأسنان",
+        "عن عيادة أمل للأسنان",
         "عيادة أسنان دمشق",
         "د. مهند سعودي",
         "استشاري TMJ",
         "آلام الوجه",
       ],
       en: [
-        "about Davinci Dental Clinic",
+        "about Amal Dental Clinic",
         "dental clinic Damascus",
         "Dr. Mouhannad Saudi",
         "TMJ specialist",
@@ -277,18 +277,18 @@ export const pageSeo: Record<PageKey, PageSeoEntry> = {
     path: "contact",
     schemaType: "ContactPage",
     title: {
-      ar: "تواصل معنا | دافينشي لطب الأسنان — دمشق",
-      en: "Contact Us | Davinci Dental Clinic — Damascus",
+      ar: "تواصل معنا | عيادة أمل للأسنان — دمشق",
+      en: "Contact Us | Amal Dental Clinic — Damascus",
     },
     description: {
-      ar: "تواصل مع دافينشي لطب الأسنان عبر واتساب، الهاتف، البريد الإلكتروني، أو نموذج مباشر. عيادتنا في المزرعة، دمشق، سوريا.",
-      en: "Contact Davinci Dental Clinic via WhatsApp, phone, email, or direct form. Our clinic is in Al-Mazraa, Damascus, Syria.",
+      ar: "تواصل مع عيادة أمل للأسنان عبر واتساب أو الهاتف أو البريد الإلكتروني أو النموذج المباشر. عيادتنا في المزرعة، دمشق، سوريا.",
+      en: "Contact Amal Dental Clinic via WhatsApp, phone, email, or the contact form. Our clinic is in Al-Mazraa, Damascus, Syria.",
     },
     keywords: {
       ar: [
         "تواصل عيادة أسنان",
         "حجز موعد أسنان دمشق",
-        "رقم عيادة دافينشي",
+        "رقم عيادة أمل للأسنان",
         "عيادة أسنان المزرعة",
       ],
       en: [
@@ -304,8 +304,8 @@ export const pageSeo: Record<PageKey, PageSeoEntry> = {
     path: "doctors",
     schemaType: "MedicalWebPage",
     title: {
-      ar: "الأطباء | دافينشي لطب الأسنان — د. مهند سعودي",
-      en: "Doctors | Davinci Dental Clinic — Dr. Mouhannad Saudi",
+      ar: "الأطباء | عيادة أمل للأسنان — د. مهند سعودي",
+      en: "Doctors | Amal Dental Clinic — Dr. Mouhannad Saudi",
     },
     description: {
       ar: "د. مهند سعودي — أخصائي تقويم الأسنان، وأخصائي آلام الوجه والفكين والمفصل الفكي الصدغي، حاصل على شهادة الاختصاص من جامعة جنوب كاليفورنيا (USC). متخصص في TMJ، الصداع، وآلام الأسنان.",
@@ -326,12 +326,12 @@ export const pageSeo: Record<PageKey, PageSeoEntry> = {
     path: "gallery",
     schemaType: "CollectionPage",
     title: {
-      ar: "المعرض | دافينشي لطب الأسنان — دمشق",
-      en: "Gallery | Davinci Dental Clinic — Damascus",
+      ar: "المعرض | عيادة أمل للأسنان — دمشق",
+      en: "Gallery | Amal Dental Clinic — Damascus",
     },
     description: {
-      ar: "تصفح أمثلة على نتائج علاجات التقويم والابتسامة في عيادة دافينشي لطب الأسنان في دمشق.",
-      en: "Explore representative orthodontic and smile treatment results from Davinci Dental Clinic in Damascus.",
+      ar: "تصفح أمثلة على نتائج علاجات التقويم والابتسامة في عيادة أمل للأسنان في دمشق.",
+      en: "Explore representative orthodontic and smile treatment results from Amal Dental Clinic in Damascus.",
     },
     keywords: {
       ar: ["نتائج تقويم أسنان", "قبل وبعد تقويم", "معرض عيادة أسنان"],
@@ -343,8 +343,8 @@ export const pageSeo: Record<PageKey, PageSeoEntry> = {
     path: "services",
     schemaType: "CollectionPage",
     title: {
-      ar: "الخدمات | دافينشي لطب الأسنان — دمشق",
-      en: "Services | Davinci Dental Clinic — Damascus",
+      ar: "الخدمات | عيادة أمل للأسنان — دمشق",
+      en: "Services | Amal Dental Clinic — Damascus",
     },
     description: {
       ar: "اكتشف مجموعة خدماتنا الشاملة: تقويم الأسنان، زراعة الأسنان، علاج المفصل الفكي الصدغي، تجميل الأسنان، والجراحة.",
@@ -360,8 +360,8 @@ export const pageSeo: Record<PageKey, PageSeoEntry> = {
     path: "services/orthodontics",
     schemaType: "MedicalWebPage",
     title: {
-      ar: "أفضل طبيب تقويم أسنان في سوريا | دافينشي — دمشق",
-      en: "Best Orthodontist in Syria | Davinci Dental Clinic — Damascus",
+      ar: "تقويم الأسنان في سوريا | عيادة أمل للأسنان — دمشق",
+      en: "Orthodontics in Syria | Amal Dental Clinic — Damascus",
     },
     description: {
       ar: "أخصائي تقويم أسنان في دمشق. تقويم شفاف، معدني، للكبار والأطفال، علاج تزاحم وبروز الأسنان والعضة المفتوحة. تعرّف على الأسعار والمدة.",
@@ -442,8 +442,8 @@ export const pageSeo: Record<PageKey, PageSeoEntry> = {
     path: "services/tmj-treatment",
     schemaType: "MedicalWebPage",
     title: {
-      ar: "علاج المفصل الفكي الصدغي في دمشق | دافينشي",
-      en: "TMJ Treatment in Damascus | Davinci Dental Clinic",
+      ar: "علاج المفصل الفكي الصدغي في دمشق | عيادة أمل للأسنان",
+      en: "TMJ Treatment in Damascus | Amal Dental Clinic",
     },
     description: {
       ar: "تخصص في علاج المفصل الفكي الصدغي، طقطقة الفك، ألم الفك، وانزلاق الغضروف. د. مهند سعودي — خبير USC في آلام الوجه.",
@@ -554,7 +554,7 @@ export function buildOrganizationSchema(locale: Locale) {
     "@type": ["Dentist", "MedicalBusiness", "LocalBusiness"],
     "@id": `${siteConfig.baseUrl}/#organization`,
     name: siteConfig.siteName[locale],
-    alternateName: isArabic ? "Davinci Dental Clinic" : "دافينشي لطب الأسنان",
+    alternateName: isArabic ? "Amal Dental Clinic" : "عيادة أمل للأسنان",
     url: siteConfig.baseUrl,
     logo: `${siteConfig.baseUrl}${seoDefaults.logoPath}`,
     image: [`${siteConfig.baseUrl}${seoDefaults.defaultOgImage}`],
@@ -597,7 +597,7 @@ export function buildOrganizationSchema(locale: Locale) {
         telephone: clinicContactData.call,
         contactType: isArabic ? "خدمة العملاء" : "customer service",
         availableLanguage: ["ar", "en"],
-        areaServed: ["SY", "AE"],
+        areaServed: ["SY"],
       },
     ],
     openingHoursSpecification: geoData.openingHours.map((h) => ({

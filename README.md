@@ -1,4 +1,4 @@
-# Da Vinci Dental Clinic
+# Amal Dental Clinic
 
 موقع Next.js + PostgreSQL + Prisma. الخطوات التالية كافية لتشغيل المشروع من الصفر.
 

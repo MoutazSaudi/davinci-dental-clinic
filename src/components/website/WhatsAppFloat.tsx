@@ -11,8 +11,8 @@ export function WhatsAppFloat({ locale, phone }: WhatsAppFloatProps) {
   const isArabic = locale === "ar";
 
   const message = isArabic
-    ? "مرحباً، أرغب بالاستفسار عن خدمات عيادة دافنشي."
-    : "Hello, I would like to inquire about Davinci Dental Clinic's services.";
+    ? "مرحباً، أرغب بالاستفسار عن خدمات عيادة أمل للأسنان."
+    : "Hello, I would like to inquire about Amal Dental Clinic's services.";
 
   const href = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
 

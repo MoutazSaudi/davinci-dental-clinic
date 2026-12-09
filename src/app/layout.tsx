@@ -25,7 +25,7 @@ export const metadata: Metadata = {
     template: `%s | ${siteConfig.siteName.en}`,
   },
   description:
-    "Davinci Dental Clinic in Damascus offers orthodontic treatment, TMJ care, cosmetic dentistry, and family dental services in Syria.",
+    "Amal Dental Clinic in Damascus, Syria, offers orthodontics, TMJ care, cosmetic dentistry, and family dental services.",
   applicationName: siteConfig.siteName.en,
   keywords: [
     "dental clinic in Damascus",
@@ -33,7 +33,7 @@ export const metadata: Metadata = {
     "dentist Damascus Syria",
     "orthodontist in Damascus",
     "TMJ treatment Damascus",
-    "Da Vinci Dental Clinic",
+    "Amal Dental Clinic",
     "Damascus dental clinic",
   ],
   alternates: {
@@ -48,7 +48,7 @@ export const metadata: Metadata = {
     type: "website",
     title: `${siteConfig.siteName.en} | Dental Clinic in Damascus, Syria`,
     description:
-      "Da Vinci Dental Clinic in Damascus offers orthodontic treatment, TMJ care, cosmetic dentistry, and family dental services in Syria.",
+      "Amal Dental Clinic in Damascus, Syria, offers orthodontics, TMJ care, cosmetic dentistry, and family dental services.",
     url: siteConfig.baseUrl,
     siteName: siteConfig.siteName.en,
     locale: "en_US",
@@ -57,7 +57,7 @@ export const metadata: Metadata = {
         url: `${siteConfig.baseUrl}/images/doctors/DrMuhanad.jpeg`,
         width: 1200,
         height: 630,
-        alt: "Da Vinci Dental Clinic in Damascus",
+        alt: "Amal Dental Clinic in Damascus",
       },
     ],
   },
@@ -65,7 +65,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: `${siteConfig.siteName.en} | Dental Clinic in Damascus, Syria`,
     description:
-      "Da Vinci Dental Clinic in Damascus offers orthodontic treatment, TMJ care, cosmetic dentistry, and family dental services in Syria.",
+      "Amal Dental Clinic in Damascus, Syria, offers orthodontics, TMJ care, cosmetic dentistry, and family dental services.",
     images: [`${siteConfig.baseUrl}/images/doctors/DrMuhanad.jpeg`],
   },
   robots: {

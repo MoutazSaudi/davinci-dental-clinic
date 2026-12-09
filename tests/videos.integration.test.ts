@@ -18,7 +18,7 @@ test("video upload API and database lifecycle in an isolated PostgreSQL schema",
   const url = new URL(process.env.DATABASE_URL);
   assert.ok(["localhost", "127.0.0.1", "[::1]"].includes(url.hostname), "Only a local test database is allowed");
   const originalUrl = process.env.DATABASE_URL;
-  const directory = await mkdtemp(join(tmpdir(), "davinci-video-integration-"));
+  const directory = await mkdtemp(join(tmpdir(), "dental-clinic-video-integration-"));
   const schema = `video_test_${randomUUID().replaceAll("-", "")}`;
   const root = new PrismaClient();
   await root.$executeRawUnsafe(`CREATE SCHEMA "${schema}"`);

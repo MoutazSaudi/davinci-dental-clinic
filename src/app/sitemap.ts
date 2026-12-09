@@ -1,10 +1,11 @@
 
 import type { MetadataRoute } from "next";
 import { serviceCatalog } from "@/data/mock/services";
+import { siteConfig } from "@/data/site";
 
 const BASE_URL =
   process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/+$/, "") ||
-  "https://davincidental.org";
+  siteConfig.baseUrl;
 
 const locales = ["en", "ar"] as const;
 

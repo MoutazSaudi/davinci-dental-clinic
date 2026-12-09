@@ -38,8 +38,8 @@ export function Footer({ locale, footer, nav }: FooterProps) {
             <Link href={`/${locale}`} className="inline-block">
               <div className="relative h-14 w-44">
                 <Image
-                  src="/logo-white.png"
-                  alt="Davinci Dental Clinic"
+                  src="/amal-logo.png"
+                  alt={isArabic ? "عيادة أمل للأسنان" : "Amal Dental Clinic"}
                   fill
                   sizes="176px"
                   className="object-contain object-left rtl:object-right"
@@ -48,8 +48,8 @@ export function Footer({ locale, footer, nav }: FooterProps) {
             </Link>
             <p className="mt-6 max-w-sm text-sm leading-7 text-white/70">
               {isArabic
-                ? "دافينشي لطب الأسنان — رعاية شاملة في دمشق وأبوظبي، تجمع بين الخبرة الأكاديمية والدفء الإنساني."
-                : "Davinci Dental Clinic — comprehensive dental care in Damascus and Abu Dhabi, where academic expertise meets genuine warmth."}
+                ? "عيادة أمل للأسنان في دمشق — رعاية تجمع بين الخبرة الأكاديمية والاهتمام الإنساني."
+                : "Amal Dental Clinic in Damascus — dental care combining academic expertise with personal attention."}
             </p>
 
             <div className="mt-8 flex items-center gap-2">
@@ -140,13 +140,12 @@ export function Footer({ locale, footer, nav }: FooterProps) {
           <p>
             © {year}{" "}
             {isArabic
-              ? "دافينشي لطب الأسنان. جميع الحقوق محفوظة."
-              : "Davinci Dental Clinic. All rights reserved."}
+              ? "عيادة أمل للأسنان. جميع الحقوق محفوظة."
+              : "Amal Dental Clinic. All rights reserved."}
           </p>
           <p className="flex items-center gap-2">
             <span>{isArabic ? "دمشق" : "Damascus"}</span>
             <span className="h-1 w-1 rounded-full bg-white/40" />
-            <span>{isArabic ? "أبوظبي" : "Abu Dhabi"}</span>
           </p>
         </div>
       </div>

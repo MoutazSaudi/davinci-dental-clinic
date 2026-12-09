@@ -77,8 +77,8 @@ export default async function ServicesPage({
     "@context": "https://schema.org",
     "@type": "ItemList",
     name: isArabic
-      ? "خدمات عيادة دافينشي لطب الأسنان"
-      : "Davinci Dental Clinic Services",
+      ? "خدمات عيادة أمل للأسنان"
+      : "Amal Dental Clinic Services",
     numberOfItems: services.length,
     itemListElement: services.map((s, i) => ({
       "@type": "ListItem",

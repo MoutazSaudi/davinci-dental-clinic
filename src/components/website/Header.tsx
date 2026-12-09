@@ -123,8 +123,8 @@ export function Header({ locale, nav }: HeaderProps) {
             }`}
           >
             <Image
-              src={shouldBeDark ? "/logo-white.png" : "/logo.png"}
-              alt="Damascus Dental Clinic"
+              src={shouldBeDark ? "/amal-logo.png" : "/amal-logo.png"}
+              alt={locale === "ar" ? "عيادة أمل للأسنان" : "Amal Dental Clinic"}
               fill
               priority
               sizes="200px"

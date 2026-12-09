@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Cairo, Inter } from "next/font/google";
 import { Footer } from "@/components/website/Footer";
 import { Header } from "@/components/website/Header";
+import { LocationSelector } from "@/components/website/LocationSelector";
 import { clinicContactData, siteConfig } from "@/data/site";
 import { getMessages, locales, type Locale } from "@/lib/i18n";
 
@@ -97,6 +98,7 @@ export default async function LocaleLayout({
       dir={isArabic ? "rtl" : "ltr"}
       className={`${inter.variable} ${cairo.variable} min-h-screen bg-[#f6f9f8] text-[#172b36]`}
     >
+      <LocationSelector locale={safeLocale} />
       <Header locale={safeLocale} nav={messages.nav} />
 
       {children}

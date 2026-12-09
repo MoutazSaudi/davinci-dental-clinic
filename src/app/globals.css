@@ -1,7 +1,8 @@
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Montserrat:wght@400;500;600;700&family=Cairo:wght@400;600;700&display=swap');
 @import "tailwindcss";
 
 /* =========================================================
-   Dental Clinic — Global Design System (Davinci Theme)
+   Dental Clinic — Global Design System (AMAL Luxury Theme)
    ========================================================= */
 
 @utility container {
@@ -20,60 +21,59 @@
 }
 
 :root {
-  /* ---------------------------------------------------------
-     Brand Colors ( مستوحاة من هوية موقع دافنشي )
-     --------------------------------------------------------- */
-  --color-primary: #7a1c51;
-  --color-primary-light: #9a2b68;
-  --color-primary-dark: #5a113a;
-  --color-primary-soft: #f7eaf2;
+  /* --- AMAL Luxury Light Mode --- */
+  --color-primary: #1A1A1A; /* Charcoal Black */
+  --color-primary-light: #333333;
+  --color-primary-dark: #000000;
+  --color-primary-soft: #F5F5F5;
 
-  --color-gold: #c6a664;
-  --color-gold-light: #d8bd86;
-  --color-gold-dark: #a98b4d;
+  --color-gold: #C5A059; /* Metallic Gold */
+  --color-gold-light: #D4AF37;
+  --color-gold-dark: #A98B4D;
 
-  --color-teal: #008080;
-  --color-teal-light: #20b2aa;
-  --color-teal-dark: #005959;
+  /* Mapping old Teal/Mint to Gold/Neutral */
+  --color-teal: #C5A059;
+  --color-teal-light: #D4AF37;
+  --color-teal-dark: #A98B4D;
 
-  --color-mint: #e6f2f2;
-  --color-mint-light: #f2f8f8;
-  --color-mint-dark: #bfe0e0;
+  --color-mint: #F5F5F5;
+  --color-mint-light: #FAFAFA;
+  --color-mint-dark: #E0E0E0;
 
   /* ---------------------------------------------------------
      Neutral Colors
      --------------------------------------------------------- */
   --color-white: #ffffff;
-  --color-background: #f4f7f7;
-  --color-background-soft: #fbf5f7;
-  --color-background-muted: #f1ebee;
+  --color-background: #F9F9F9;
+  --color-background-soft: #F0F0F0;
+  --color-background-muted: #E8E8E8;
 
   --color-surface: #ffffff;
-  --color-surface-soft: #fcf9fb;
-  --color-surface-strong: #f6f0f3;
+  --color-surface-soft: #F5F5F5;
+  --color-surface-strong: #EEEEEE;
 
-  --color-foreground: #1f2937;
-  --color-foreground-muted: #667085;
-  --color-foreground-light: #98a2b3;
+  --color-foreground: #1A1A1A;
+  --color-foreground-muted: #666666;
+  --color-foreground-light: #999999;
 
-  --color-border: #e7dfe5;
-  --color-border-light: #f5eef2;
-  --color-border-dark: #d6c4ce;
+  --color-border: #E0E0E0;
+  --color-border-light: #F0F0F0;
+  --color-border-dark: #CCCCCC;
 
   /* ---------------------------------------------------------
      Semantic Colors
      --------------------------------------------------------- */
-  --color-success: #097964;
-  --color-success-soft: #eafaf6;
+  --color-success: #2E7D32;
+  --color-success-soft: #E8F5E9;
 
-  --color-warning: #c6a664;
-  --color-warning-soft: #faf5e9;
+  --color-warning: #C5A059;
+  --color-warning-soft: #FDF8EE;
 
-  --color-error: #b84a4a;
-  --color-error-soft: #fceded;
+  --color-error: #D32F2F;
+  --color-error-soft: #FFEBEE;
 
-  --color-info: #7a1c51;
-  --color-info-soft: #f6e6ef;
+  --color-info: #1A1A1A;
+  --color-info-soft: #F5F5F5;
 
   /* ---------------------------------------------------------
      Layout & Radiuses
@@ -90,7 +90,7 @@
   /* ---------------------------------------------------------
      Shadows & Transitions
      --------------------------------------------------------- */
-  --shadow-xs: 0 1px 2px rgba(122, 28, 81, 0.04);
+  --shadow-xs: 0 1px 2px rgba(26, 26, 26, 0.04);
   --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.06);
   --shadow-md: 0 10px 30px rgba(15, 23, 42, 0.08);
   --shadow-lg: 0 18px 54px rgba(15, 23, 42, 0.12);
@@ -105,42 +105,44 @@
 
 html.dark {
   color-scheme: dark;
-  --color-primary: #f0bfd9;
-  --color-primary-light: #f7d8e6;
-  --color-primary-dark: #de8bb5;
-  --color-primary-soft: rgba(122, 28, 81, 0.18);
+  
+  /* --- AMAL Luxury Dark Mode (Based on Logo Image) --- */
+  --color-primary: #C5A059; /* Gold is primary in dark mode */
+  --color-primary-light: #D4AF37;
+  --color-primary-dark: #A98B4D;
+  --color-primary-soft: rgba(197, 160, 89, 0.15);
 
-  --color-background: #0b1220;
-  --color-background-soft: #101b2d;
-  --color-background-muted: #152235;
+  --color-background: #1A1A1A; /* Charcoal Background */
+  --color-background-soft: #222222;
+  --color-background-muted: #2A2A2A;
 
-  --color-surface: #121c2c;
-  --color-surface-soft: #162336;
-  --color-surface-strong: #1a2a40;
+  --color-surface: #222222;
+  --color-surface-soft: #2A2A2A;
+  --color-surface-strong: #333333;
 
-  --color-foreground: #edf2f7;
-  --color-foreground-muted: #b3bfd1;
-  --color-foreground-light: #7f8ea3;
+  --color-foreground: #F5F5F5;
+  --color-foreground-muted: #BBBBBB;
+  --color-foreground-light: #888888;
 
-  --color-border: rgba(137, 150, 170, 0.2);
-  --color-border-light: rgba(137, 150, 170, 0.18);
-  --color-border-dark: rgba(137, 150, 170, 0.28);
+  --color-border: rgba(255, 255, 255, 0.1);
+  --color-border-light: rgba(255, 255, 255, 0.05);
+  --color-border-dark: rgba(255, 255, 255, 0.2);
 
-  --color-success: #4fd1b5;
-  --color-success-soft: rgba(79, 209, 181, 0.12);
+  --color-success: #4CAF50;
+  --color-success-soft: rgba(76, 175, 80, 0.12);
 
-  --color-warning: #f3d38d;
-  --color-warning-soft: rgba(243, 211, 141, 0.12);
+  --color-warning: #C5A059;
+  --color-warning-soft: rgba(197, 160, 89, 0.12);
 
-  --color-error: #f08c8c;
-  --color-error-soft: rgba(240, 140, 140, 0.12);
+  --color-error: #F44336;
+  --color-error-soft: rgba(244, 67, 54, 0.12);
 
-  --color-info: #f0bfd9;
-  --color-info-soft: rgba(122, 28, 81, 0.2);
+  --color-info: #C5A059;
+  --color-info-soft: rgba(197, 160, 89, 0.2);
 
-  --shadow-sm: 0 2px 10px rgba(15, 23, 42, 0.35);
-  --shadow-md: 0 10px 28px rgba(2, 6, 23, 0.42);
-  --shadow-lg: 0 18px 54px rgba(2, 6, 23, 0.50);
+  --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.42);
+  --shadow-lg: 0 18px 54px rgba(0, 0, 0, 0.50);
 }
 
 /* =========================================================
@@ -180,8 +182,11 @@ html.dark {
   --color-border-dark: var(--color-border-dark);
   --color-error: var(--color-error);
   --color-error-soft: var(--color-error-soft);
-  --font-sans: var(--font-inter);
-  --font-arabic: var(--font-cairo);
+  
+  /* Updated Fonts */
+  --font-sans: 'Montserrat', Arial, Helvetica, sans-serif;
+  --font-serif: 'Cinzel', 'Playfair Display', serif;
+  --font-arabic: 'Cairo', Arial, Helvetica, sans-serif;
 
   --radius-sm: var(--radius-sm);
   --radius-md: var(--radius-md);
@@ -206,7 +211,7 @@ body {
   margin: 0;
   background: var(--background);
   color: var(--color-foreground);
-  font-family: var(--font-inter), Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
@@ -216,14 +221,14 @@ html[lang="ar"],
 html[dir="rtl"],
 html[lang="ar"] body,
 html[dir="rtl"] body {
-  font-family: var(--font-cairo), Arial, Helvetica, sans-serif;
+  font-family: var(--font-arabic);
 }
 
 html[lang="en"],
 html[dir="ltr"],
 html[lang="en"] body,
 html[dir="ltr"] body {
-  font-family: var(--font-inter), Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans);
 }
 
 h1,
@@ -236,6 +241,14 @@ h6 {
   color: inherit;
   font-weight: 700;
   letter-spacing: -0.02em;
+}
+
+/* Apply Serif font to English Headings only */
+html[lang="en"] h1, html[dir="ltr"] h1,
+html[lang="en"] h2, html[dir="ltr"] h2,
+html[lang="en"] h3, html[dir="ltr"] h3,
+html[lang="en"] h4, html[dir="ltr"] h4 {
+  font-family: var(--font-serif);
 }
 
 p {
@@ -269,7 +282,7 @@ button {
 }
 
 ::selection {
-  background: var(--color-teal-light);
+  background: var(--color-gold);
   color: var(--color-white);
 }
 
@@ -291,7 +304,7 @@ button {
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--color-primary);
+  background: var(--color-gold);
 }
 
 :focus-visible {
@@ -371,10 +384,10 @@ button {
   gap: 0.5rem;
   min-height: 46px;
   padding-inline: 1.25rem;
-  border: 1px solid var(--color-teal);
+  border: 1px solid var(--color-gold);
   border-radius: var(--radius-md);
   background: transparent;
-  color: var(--color-teal);
+  color: var(--color-gold);
   font-weight: 600;
   transition:
     background-color var(--transition-normal),
@@ -383,7 +396,7 @@ button {
 }
 
 .btn-secondary:hover {
-  background: var(--color-teal);
+  background: var(--color-gold);
   color: var(--color-white);
   transform: translateY(-1px);
 }
@@ -462,21 +475,15 @@ button {
 }
 
 .input:focus {
-  border-color: var(--color-primary);
+  border-color: var(--color-gold);
   box-shadow: 0 0 0 3px var(--color-primary-soft);
 }
 
-/* Dark mode: lift fields slightly off the surface for visible separation */
 html.dark .input {
   background-color: var(--color-surface-soft);
   border-color: var(--color-border-dark);
 }
 
-/* ---------------------------------------------------------
-   Universal text-field base
-   Ensures readable background/foreground in BOTH themes
-   for any input/textarea/select that doesn't use .input
-   --------------------------------------------------------- */
 input:is(
     [type="text"],
     [type="email"],
@@ -512,7 +519,6 @@ textarea::placeholder {
   opacity: 0.9;
 }
 
-/* Dark mode: subtle background differentiation so fields stand out */
 html.dark input:is(
     [type="text"],
     [type="email"],
@@ -533,7 +539,6 @@ html.dark select:not(.input):not(.no-input-style) {
   border-color: var(--color-border-dark);
 }
 
-/* Native <select> dropdown panel must match the theme too */
 html.dark select option {
   background-color: var(--color-surface);
   color: var(--color-foreground);
@@ -569,7 +574,7 @@ html.dark select option {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--color-teal);
+  background: var(--color-gold); /* Updated from Teal to Gold */
 }
 
 /* =========================================================
@@ -694,7 +699,7 @@ html[dir="rtl"] .gallery-service__header::after {
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.2em;
-  color: var(--color-teal);
+  color: var(--color-gold);
   margin-bottom: 0.5rem;
   opacity: 1;
 }
@@ -767,7 +772,7 @@ html[dir="rtl"] .gallery-service__header::after {
 .gallery-item:hover {
   transform: translateY(-4px);
   box-shadow: var(--shadow-lg);
-  border-color: var(--color-teal);
+  border-color: var(--color-gold);
 }
 
 .gallery-item:focus-visible {
@@ -792,9 +797,9 @@ html[dir="rtl"] .gallery-service__header::after {
   justify-content: center;
   background: linear-gradient(
     to top,
-    rgba(11, 59, 90, 0.7) 0%,
-    rgba(11, 59, 90, 0.15) 45%,
-    rgba(11, 59, 90, 0) 100%
+    rgba(26, 26, 26, 0.7) 0%,
+    rgba(26, 26, 26, 0.15) 45%,
+    rgba(26, 26, 26, 0) 100%
   );
   opacity: 0;
   transition: opacity var(--transition-normal);
@@ -835,7 +840,7 @@ html[dir="rtl"] .gallery-service__header::after {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(7, 43, 66, 0.92);
+  background: rgba(26, 26, 26, 0.95); /* Updated to Charcoal */
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   opacity: 0;
@@ -875,7 +880,7 @@ html[dir="rtl"] .gallery-service__header::after {
   max-height: 78vh;
   border-radius: var(--radius-xl);
   overflow: hidden;
-  background: var(--color-primary-dark);
+  background: #1A1A1A; /* Charcoal */
   box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5);
   animation: galleryFadeIn 320ms ease both;
 }
@@ -1040,7 +1045,7 @@ body.gallery-lock-scroll {
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.2em;
-  color: var(--color-teal);
+  color: var(--color-gold);
   margin-bottom: 0.5rem;
   opacity: 1;
 }
@@ -1065,8 +1070,8 @@ body.gallery-lock-scroll {
   width: 100%;
   border-radius: var(--radius-2xl);
   overflow: hidden;
-  background: var(--color-primary-dark);
-  box-shadow: 0 24px 60px rgba(11, 59, 90, 0.14);
+  background: #1A1A1A; /* Charcoal */
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.3);
   isolation: isolate;
 }
 
@@ -1098,8 +1103,8 @@ body.gallery-lock-scroll {
   height: 30%;
   background: linear-gradient(
     to top,
-    rgba(7, 43, 66, 0.65) 0%,
-    rgba(7, 43, 66, 0) 100%
+    rgba(26, 26, 26, 0.65) 0%,
+    rgba(26, 26, 26, 0) 100%
   );
   pointer-events: none;
   z-index: 1;
@@ -1115,12 +1120,12 @@ body.gallery-lock-scroll {
   border-radius: 50%;
   border: none;
   background: rgba(255, 255, 255, 0.95);
-  color: var(--color-primary);
+  color: var(--color-gold); /* Changed to Gold */
   cursor: pointer;
   display: grid;
   place-items: center;
   z-index: 2;
-  box-shadow: 0 12px 40px rgba(11, 59, 90, 0.35);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
   animation: videoPulse 2.4s ease-in-out infinite;
   transition:
     transform var(--transition-normal),
@@ -1148,12 +1153,12 @@ html[dir="rtl"] .video-showcase__play-icon {
   0%,
   100% {
     box-shadow:
-      0 12px 40px rgba(11, 59, 90, 0.35),
+      0 12px 40px rgba(0, 0, 0, 0.35),
       0 0 0 0 rgba(255, 255, 255, 0.55);
   }
   50% {
     box-shadow:
-      0 12px 40px rgba(11, 59, 90, 0.35),
+      0 12px 40px rgba(0, 0, 0, 0.35),
       0 0 0 20px rgba(255, 255, 255, 0);
   }
 }
@@ -1174,7 +1179,7 @@ html[dir="rtl"] .video-showcase__play-icon {
   place-items: center;
   border-radius: 50%;
   border: 1px solid rgba(255, 255, 255, 0.35);
-  background: rgba(7, 43, 66, 0.55);
+  background: rgba(26, 26, 26, 0.55);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   color: #fff;
@@ -1188,7 +1193,7 @@ html[dir="rtl"] .video-showcase__play-icon {
 }
 
 .video-showcase__control:hover {
-  background: rgba(7, 43, 66, 0.85);
+  background: rgba(26, 26, 26, 0.85);
   border-color: rgba(255, 255, 255, 0.7);
   transform: translateY(-2px);
 }
@@ -1219,4 +1224,4 @@ html[dir="rtl"] .video-showcase__play-icon {
   .video-showcase__play-big {
     animation: none;
   }
-}
+} 

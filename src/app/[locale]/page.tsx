@@ -15,7 +15,6 @@ import {
 } from "@/data/mock/services";
 import { getMessages, locales, type Locale } from "@/lib/i18n";
 import { WhatsAppFloat } from "@/components/website/WhatsAppFloat";
-import { ClinicSelector } from "@/components/website/ClinicSelector";
 import {
   buildMetadata,
   buildPageJsonLd,
@@ -77,7 +76,6 @@ export default async function LocaleHomePage({
         />
       ))}
 
-      <ClinicSelector locale={safeLocale as Locale} />
       <HeroSection locale={safeLocale as Locale} content={content.hero} />
 
       {/* ===== Video Section ===== */}
@@ -90,7 +88,7 @@ export default async function LocaleHomePage({
           title={
             isArabic
               ? "جولة سريعة في عيادة دمشق"
-              : "A quick tour of Damascus Dental Clinic"
+              : "A quick tour of Amal Dental Clinic"
           }
           description={
             isArabic

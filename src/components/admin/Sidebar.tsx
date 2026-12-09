@@ -250,7 +250,7 @@ export function Sidebar({ user }: { user: AdminUserPublic }) {
             <Link href="/admin" className="group min-w-0 flex-1" aria-label={copy.brand}>
               <div className="relative h-14 w-full max-w-[180px]">
                 <Image
-                  src="/logo.png"
+                  src="/amal-logo.png"
                   alt={copy.brand}
                   fill
                   sizes="180px"
