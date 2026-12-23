@@ -5,7 +5,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import prisma from "@/lib/prisma";
 import {
-  requireAdminRoleApi,
+  requirePermissionApi,
   createPasswordRecord,
   ALL_PERMISSIONS,
   type AdminPermission,
@@ -26,6 +26,10 @@ const permissionSchema = z.enum([
   "GALLERY",
   "FAQ",
   "SERVICES",
+  "CLINIC_SETTINGS",
+  "ACCOUNTS",
+  "VIDEOS",
+  "BLOGS",
 ]);
 
 const createSchema = z.object({
@@ -100,7 +104,7 @@ function serialize(u: Row) {
 /* ─────────── GET: list all accounts ─────────── */
 
 export async function GET() {
-  const auth = await requireAdminRoleApi();
+  const auth = await requirePermissionApi("ACCOUNTS");
   if (auth instanceof NextResponse) return auth;
 
   const users = await prisma.adminUser.findMany({
@@ -113,12 +117,22 @@ export async function GET() {
 /* ─────────── POST: create a new account ─────────── */
 
 export async function POST(req: Request) {
-  const auth = await requireAdminRoleApi();
+  const auth = await requirePermissionApi("ACCOUNTS");
   if (auth instanceof NextResponse) return auth;
 
   try {
     const body = await req.json();
     const payload = createSchema.parse(body);
+    const isAdmin = auth.user.role === "ADMIN";
+    if (
+      !isAdmin &&
+      (payload.role !== "EDITOR" ||
+        payload.permissions.some(
+          (permission) => !auth.user.permissions.includes(permission)
+        ))
+    ) {
+      return NextResponse.json({ error: "forbidden" }, { status: 403 });
+    }
     const username = payload.username.toLowerCase();
     if (payload.doctorId && !await prisma.doctor.findUnique({ where: { id: payload.doctorId } })) return NextResponse.json({ error: "invalidDoctor" }, { status: 400 });
 
@@ -178,7 +192,7 @@ export async function POST(req: Request) {
 /* ─────────── PATCH: update an account ─────────── */
 
 export async function PATCH(req: Request) {
-  const auth = await requireAdminRoleApi();
+  const auth = await requirePermissionApi("ACCOUNTS");
   if (auth instanceof NextResponse) return auth;
 
   const id = new URL(req.url).searchParams.get("id");
@@ -196,6 +210,30 @@ export async function PATCH(req: Request) {
     }
 
     const isSelf = target.id === auth.user.id;
+    const isAdmin = auth.user.role === "ADMIN";
+
+    if (
+      !isAdmin &&
+      (target.role === "ADMIN" ||
+        payload.role === "ADMIN" ||
+        payload.permissions?.some(
+          (permission) => !auth.user.permissions.includes(permission)
+        ) ||
+        (payload.newPassword !== undefined &&
+          !isSelf &&
+          target.permissions.some(
+            (permission) =>
+              !auth.user.permissions.includes(permission as AdminPermission)
+          )) ||
+        (isSelf &&
+          (payload.role !== undefined ||
+            payload.permissions !== undefined ||
+            payload.doctorId !== undefined ||
+            payload.isActive !== undefined ||
+            payload.newPassword !== undefined)))
+    ) {
+      return NextResponse.json({ error: "forbidden" }, { status: 403 });
+    }
 
     if (isSelf && payload.role === "EDITOR") {
       return NextResponse.json(
@@ -233,10 +271,17 @@ export async function PATCH(req: Request) {
     // Business rule: an Editor cannot be left with zero permissions
     // (only enforced when permissions are explicitly being updated)
     const effectiveRole = payload.role ?? target.role;
+    const hasUnmanageablePermissions =
+      !isAdmin &&
+      target.permissions.some(
+        (permission) =>
+          !auth.user.permissions.includes(permission as AdminPermission)
+      );
     if (
       effectiveRole === "EDITOR" &&
       payload.permissions !== undefined &&
-      payload.permissions.length === 0
+      payload.permissions.length === 0 &&
+      !hasUnmanageablePermissions
     ) {
       return NextResponse.json(
         {
@@ -254,10 +299,19 @@ export async function PATCH(req: Request) {
     if (payload.role !== undefined) data.role = payload.role;
     if (payload.isActive !== undefined) data.isActive = payload.isActive;
     if (payload.permissions !== undefined) {
-      data.permissions =
-        effectiveRole === "ADMIN"
-          ? ALL_PERMISSIONS
-          : (payload.permissions as AdminPermission[]);
+      if (effectiveRole === "ADMIN") {
+        data.permissions = ALL_PERMISSIONS;
+      } else if (isAdmin) {
+        data.permissions = payload.permissions as AdminPermission[];
+      } else {
+        const manageable = new Set(auth.user.permissions);
+        const preserved = (target.permissions as AdminPermission[]).filter(
+          (permission) => !manageable.has(permission)
+        );
+        data.permissions = Array.from(
+          new Set([...preserved, ...payload.permissions])
+        );
+      }
     }
     if (payload.newPassword) {
       data.passwordHash = createPasswordRecord(payload.newPassword);
@@ -283,7 +337,7 @@ export async function PATCH(req: Request) {
 /* ─────────── DELETE: remove an account ─────────── */
 
 export async function DELETE(req: Request) {
-  const auth = await requireAdminRoleApi();
+  const auth = await requirePermissionApi("ACCOUNTS");
   if (auth instanceof NextResponse) return auth;
 
   const id = new URL(req.url).searchParams.get("id");
@@ -301,6 +355,9 @@ export async function DELETE(req: Request) {
   const target = await prisma.adminUser.findUnique({ where: { id } });
   if (!target) {
     return NextResponse.json({ error: "not_found" }, { status: 404 });
+  }
+  if (auth.user.role !== "ADMIN" && target.role === "ADMIN") {
+    return NextResponse.json({ error: "forbidden" }, { status: 403 });
   }
 
   if (target.role === "ADMIN") {

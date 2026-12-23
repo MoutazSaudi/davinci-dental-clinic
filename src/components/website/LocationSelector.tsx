@@ -1,4 +1,3 @@
-
 "use client";
 
 import {
@@ -12,14 +11,32 @@ import styles from "./LocationSelector.module.css";
 
 const PREFERENCE_KEY = "amal-location-preference-v1";
 const ABU_DHABI_URL = "https://davincidental.ae/";
+const OPEN_LOCATION_SELECTOR_EVENT = "amal:open-location-selector";
 
 type LocationSelectorProps = {
   locale: Locale;
+  clinicCity: string;
+  clinicCountry: string;
 };
 
 type LocationOption = "damascus" | "abu-dhabi";
 
-export function LocationSelector({ locale }: LocationSelectorProps) {
+/**
+ * Allows other client components to reopen the location selector.
+ */
+export function openLocationSelector() {
+  if (typeof window === "undefined") return;
+
+  window.dispatchEvent(
+    new Event(OPEN_LOCATION_SELECTOR_EVENT)
+  );
+}
+
+export function LocationSelector({
+  locale,
+  clinicCity,
+  clinicCountry,
+}: LocationSelectorProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [isSelecting, setIsSelecting] = useState(false);
 
@@ -28,7 +45,7 @@ export function LocationSelector({ locale }: LocationSelectorProps) {
 
   const isArabic = locale === "ar";
 
-  // Check whether the visitor has already selected a location.
+  // Automatically open the selector only for first-time visitors.
   useEffect(() => {
     let preference: string | null = null;
 
@@ -47,6 +64,26 @@ export function LocationSelector({ locale }: LocationSelectorProps) {
     });
 
     return () => window.cancelAnimationFrame(frame);
+  }, []);
+
+  // Allow other components to reopen the selector at any time.
+  useEffect(() => {
+    function handleOpen() {
+      setIsSelecting(false);
+      setIsOpen(true);
+    }
+
+    window.addEventListener(
+      OPEN_LOCATION_SELECTOR_EVENT,
+      handleOpen
+    );
+
+    return () => {
+      window.removeEventListener(
+        OPEN_LOCATION_SELECTOR_EVENT,
+        handleOpen
+      );
+    };
   }, []);
 
   // Lock body scrolling and manage keyboard focus.
@@ -103,7 +140,9 @@ export function LocationSelector({ locale }: LocationSelectorProps) {
     setIsOpen(false);
   }
 
-  function handleDialogKeyDown(event: KeyboardEvent<HTMLElement>) {
+  function handleDialogKeyDown(
+    event: KeyboardEvent<HTMLElement>
+  ) {
     if (event.key === "Escape") {
       // A location must be selected before entering the website.
       event.preventDefault();
@@ -117,7 +156,10 @@ export function LocationSelector({ locale }: LocationSelectorProps) {
 
     if (!firstButton || !lastButton) return;
 
-    if (event.shiftKey && document.activeElement === firstButton) {
+    if (
+      event.shiftKey &&
+      document.activeElement === firstButton
+    ) {
       event.preventDefault();
       lastButton.focus();
     } else if (
@@ -134,6 +176,7 @@ export function LocationSelector({ locale }: LocationSelectorProps) {
   return (
     <div className={styles.overlay}>
       <section
+        id="location-selector-dialog"
         aria-describedby="location-selector-description"
         aria-labelledby="location-selector-title"
         aria-modal="true"
@@ -142,8 +185,15 @@ export function LocationSelector({ locale }: LocationSelectorProps) {
         onKeyDown={handleDialogKeyDown}
         role="dialog"
       >
-        <div aria-hidden="true" className={styles.topAccent} />
-        <div aria-hidden="true" className={styles.backgroundGlow} />
+        <div
+          aria-hidden="true"
+          className={styles.topAccent}
+        />
+
+        <div
+          aria-hidden="true"
+          className={styles.backgroundGlow}
+        />
 
         {/* Header */}
         <header className={styles.header}>
@@ -153,7 +203,9 @@ export function LocationSelector({ locale }: LocationSelectorProps) {
           </div>
 
           <p className={styles.eyebrow}>
-            {isArabic ? "اختر وجهتك" : "SELECT YOUR DESTINATION"}
+            {isArabic
+              ? "اختر وجهتك"
+              : "SELECT YOUR DESTINATION"}
           </p>
 
           <h2
@@ -193,8 +245,8 @@ export function LocationSelector({ locale }: LocationSelectorProps) {
             disabled={isSelecting}
             aria-label={
               isArabic
-                ? "اختيار دمشق، عيادة أمل للأسنان"
-                : "Choose Damascus, Amal Dental Clinic"
+                ? `اختيار ${clinicCity}، عيادة أمل للأسنان`
+                : `Choose ${clinicCity}, Amal Dental Clinic`
             }
             className={`${styles.locationCard} ${styles.damascusCard}`}
             onClick={() => chooseLocation("damascus")}
@@ -202,13 +254,16 @@ export function LocationSelector({ locale }: LocationSelectorProps) {
             <span className={styles.cardHeader}>
               <span className={styles.countryLabel}>
                 <span className={styles.statusDot} />
-                {isArabic ? "سوريا" : "SYRIA"}
+                {clinicCountry}
               </span>
 
               <span className={styles.cardNumber}>01</span>
             </span>
 
-            <span className={styles.mapStage} aria-hidden="true">
+            <span
+              className={styles.mapStage}
+              aria-hidden="true"
+            >
               <span className={styles.mapHalo} />
 
               <span
@@ -222,7 +277,7 @@ export function LocationSelector({ locale }: LocationSelectorProps) {
 
             <span className={styles.cardInfo}>
               <span className={styles.cityName}>
-                {isArabic ? "دمشق" : "Damascus"}
+                {clinicCity}
               </span>
 
               <span className={styles.clinicName}>
@@ -231,7 +286,9 @@ export function LocationSelector({ locale }: LocationSelectorProps) {
             </span>
 
             <span className={styles.cardAction}>
-              {isArabic ? "زيارة عيادة أمل" : "Visit Amal Clinic"}
+              {isArabic
+                ? "زيارة عيادة أمل"
+                : "Visit Amal Clinic"}
               <ArrowIcon />
             </span>
           </button>
@@ -252,6 +309,7 @@ export function LocationSelector({ locale }: LocationSelectorProps) {
             <span className={styles.cardHeader}>
               <span className={styles.countryLabel}>
                 <span className={styles.statusDot} />
+
                 {isArabic
                   ? "الإمارات العربية المتحدة"
                   : "UNITED ARAB EMIRATES"}
@@ -260,7 +318,10 @@ export function LocationSelector({ locale }: LocationSelectorProps) {
               <span className={styles.cardNumber}>02</span>
             </span>
 
-            <span className={styles.mapStage} aria-hidden="true">
+            <span
+              className={styles.mapStage}
+              aria-hidden="true"
+            >
               <span className={styles.mapHalo} />
 
               <span

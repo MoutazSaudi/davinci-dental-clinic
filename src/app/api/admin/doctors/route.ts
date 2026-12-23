@@ -21,6 +21,8 @@ type DoctorWithRelations = {
     name: string;
     specialization: string | null;
     bio: string | null;
+    seoTitle: string | null;
+    seoDescription: string | null;
   }>;
 };
 
@@ -36,6 +38,11 @@ function serialize(d: DoctorWithRelations) {
       ar: ar?.specialization ?? "",
     },
     bio: { en: en?.bio ?? "", ar: ar?.bio ?? "" },
+    seoTitle: { en: en?.seoTitle ?? "", ar: ar?.seoTitle ?? "" },
+    seoDescription: {
+      en: en?.seoDescription ?? "",
+      ar: ar?.seoDescription ?? "",
+    },
     image: d.image,
     instagram: d.instagram,
     linkedin: d.linkedin,
@@ -86,12 +93,16 @@ export async function POST(req: Request) {
               name: p.name.en,
               specialization: p.specialization.en || null,
               bio: p.bio.en || null,
+              seoTitle: p.seoTitle?.en || null,
+              seoDescription: p.seoDescription?.en || null,
             },
             {
               locale: "ar",
               name: p.name.ar,
               specialization: p.specialization.ar || null,
               bio: p.bio.ar || null,
+              seoTitle: p.seoTitle?.ar || null,
+              seoDescription: p.seoDescription?.ar || null,
             },
           ],
         },
@@ -147,12 +158,20 @@ export async function PUT(req: Request) {
                 name: p.name.en,
                 specialization: p.specialization.en || null,
                 bio: p.bio.en || null,
+                ...(p.seoTitle?.en !== undefined
+                  ? { seoTitle: p.seoTitle.en || null }
+                  : {}),
+                ...(p.seoDescription?.en !== undefined
+                  ? { seoDescription: p.seoDescription.en || null }
+                  : {}),
               },
               create: {
                 locale: "en",
                 name: p.name.en,
                 specialization: p.specialization.en || null,
                 bio: p.bio.en || null,
+                seoTitle: p.seoTitle?.en || null,
+                seoDescription: p.seoDescription?.en || null,
               },
             },
             {
@@ -161,12 +180,20 @@ export async function PUT(req: Request) {
                 name: p.name.ar,
                 specialization: p.specialization.ar || null,
                 bio: p.bio.ar || null,
+                ...(p.seoTitle?.ar !== undefined
+                  ? { seoTitle: p.seoTitle.ar || null }
+                  : {}),
+                ...(p.seoDescription?.ar !== undefined
+                  ? { seoDescription: p.seoDescription.ar || null }
+                  : {}),
               },
               create: {
                 locale: "ar",
                 name: p.name.ar,
                 specialization: p.specialization.ar || null,
                 bio: p.bio.ar || null,
+                seoTitle: p.seoTitle?.ar || null,
+                seoDescription: p.seoDescription?.ar || null,
               },
             },
           ],

@@ -1,24 +1,20 @@
 /**
- * Seeds the database from the existing mock data, unchanged.
+ * Explicitly seeds development data from the existing mock data.
  * Safe to re-run: existing rows (and any edits made from the dashboard) are not overwritten.
  *
  *   pnpm db:seed
  *
  * Required env: SEED_ADMIN_PASSWORD (min 10 chars). Optional: SEED_ADMIN_USERNAME (default: "admin").
  */
-import { Prisma, PrismaClient } from "@prisma/client";
-import servicesRichRaw from "../src/data/mock/services-rich.json";
+import { PrismaClient } from "@prisma/client";
 import { doctorCatalog } from "../src/data/mock/doctors";
 import { faqCatalog } from "../src/data/mock/faq";
 import { galleryServices } from "../src/data/mock/gallery";
-import { getCategorySlug, serviceCatalog } from "../src/data/mock/services";
 import { createPasswordRecord } from "../src/lib/auth/password";
+import { importMockServices } from "./lib/import-services";
 
 const prisma = new PrismaClient();
 const LOCALES = ["ar", "en"] as const;
-
-type RichByLocale = Record<string, Partial<Record<"ar" | "en", unknown>>>;
-const servicesRich = servicesRichRaw as unknown as RichByLocale;
 
 async function seedAdmin() {
   const username =
@@ -45,68 +41,6 @@ async function seedAdmin() {
   console.log(`Admin user ready: ${username}`);
 }
 
-async function seedServices() {
-  // Categories, in order of first appearance in the catalog
-  const categoryIds = new Map<string, string>();
-  let catOrder = 0;
-
-  for (const s of serviceCatalog) {
-    const slug = getCategorySlug(s.category.en);
-    if (categoryIds.has(slug)) continue;
-
-    const cat = await prisma.serviceCategory.upsert({
-      where: { slug },
-      update: {},
-      create: {
-        slug,
-        sortOrder: catOrder++,
-        translations: {
-          create: LOCALES.map((locale) => ({
-            locale,
-            name: s.category[locale],
-          })),
-        },
-      },
-    });
-    categoryIds.set(slug, cat.id);
-  }
-
-  let order = 0;
-  for (const s of serviceCatalog) {
-    const rich = servicesRich[s.slug];
-
-    await prisma.service.upsert({
-      where: { slug: s.slug },
-      update: {},
-      create: {
-        slug: s.slug,
-        categoryId: categoryIds.get(getCategorySlug(s.category.en))!,
-        image: s.image,
-        sourceUrl: s.sourceUrl || null,
-        sourceUrlEn: s.sourceUrlEn || null,
-        sortOrder: order++,
-        status: "PUBLISHED",
-        publishedAt: new Date(),
-        translations: {
-          create: LOCALES.map((locale) => ({
-            locale,
-            title: s.title[locale],
-            shortDescription: s.shortDescription[locale],
-            description: s.description[locale],
-            highlights: s.highlight[locale],
-            rich: rich?.[locale]
-              ? (rich[locale] as Prisma.InputJsonValue)
-              : Prisma.DbNull,
-          })),
-        },
-      },
-    });
-  }
-  console.log(
-    `Services: ${serviceCatalog.length}, categories: ${categoryIds.size}`,
-  );
-}
-
 async function seedDoctors() {
   let order = 0;
   for (const d of doctorCatalog) {
@@ -129,6 +63,8 @@ async function seedDoctors() {
             name: d.name[locale],
             specialization: d.specialization[locale],
             bio: d.bio[locale],
+            seoTitle: d.seoTitle?.[locale] ?? null,
+            seoDescription: d.seoDescription?.[locale] ?? null,
           })),
         },
       },
@@ -198,7 +134,7 @@ async function seedGallery() {
 
 async function main() {
   await seedAdmin();
-  await seedServices();
+  await importMockServices(prisma);
   await seedDoctors();
   await seedFaq();
   await seedGallery();

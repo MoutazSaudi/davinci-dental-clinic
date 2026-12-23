@@ -4,8 +4,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Breadcrumbs } from "@/components/website/Breadcrumbs";
 import { PageHeader } from "@/components/website/PageHeader";
-import { clinicContactData, siteConfig } from "@/data/site";
+import { siteConfig } from "@/data/site";
 import { getPublishedDoctors } from "@/lib/services/doctors";
+import { getClinicSettings } from "@/lib/services/clinic-settings.service";
 import { locales, type Locale } from "@/lib/i18n";
 import {
   buildMetadata,
@@ -24,7 +25,8 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
   const safeLocale = locale === "ar" ? "ar" : "en";
-  return buildMetadata("doctors", safeLocale);
+  const settings = await getClinicSettings();
+  return buildMetadata("doctors", safeLocale, settings);
 }
 
 export function generateStaticParams() {
@@ -44,32 +46,46 @@ export default async function DoctorsPage({
   const isArabic = safeLocale === "ar";
   const L = safeLocale as "ar" | "en";
 
-  const doctors = await getPublishedDoctors();
+  const [doctors, settings] = await Promise.all([
+    getPublishedDoctors(L),
+    getClinicSettings(),
+  ]);
   const featured = doctors[0];
 
   const pageUrl = `${siteConfig.baseUrl}/${safeLocale}/doctors`;
   const ogImageUrl = `${siteConfig.baseUrl}${featured?.image || OG_IMAGE}`;
 
   // Physician JSON-LD for each doctor
-  const physicianLds = doctors.map((doc) => ({
-    "@context": "https://schema.org",
-    "@type": "Physician",
-    "@id": `${pageUrl}/#${doc.slug}`,
-    name: doc.name[L],
-    jobTitle: doc.specialization[L] || undefined,
-    description: doc.bio[L] || undefined,
-    image: doc.image ? `${siteConfig.baseUrl}${doc.image}` : ogImageUrl,
-    url: pageUrl,
-    worksFor: { "@id": `${siteConfig.baseUrl}/#organization` },
-    sameAs: [doc.instagram, doc.linkedin, clinicContactData.social.facebook, clinicContactData.social.instagram].filter(Boolean),
-  }));
+  const physicianLds = doctors.map((doc) => {
+    const sameAs = [
+      doc.instagram,
+      doc.linkedin,
+      settings.social.facebook,
+      settings.social.instagram,
+      settings.social.youtube,
+      ...settings.social.other.map(({ url }) => url),
+    ].filter((url): url is string => Boolean(url));
+
+    return {
+      "@context": "https://schema.org",
+      "@type": "Physician",
+      "@id": `${pageUrl}/#${doc.slug}`,
+      name: doc.name[L],
+      jobTitle: doc.specialization[L] || undefined,
+      description: doc.specialization[L] || undefined,
+      image: doc.image ? `${siteConfig.baseUrl}${doc.image}` : ogImageUrl,
+      url: pageUrl,
+      worksFor: { "@id": `${siteConfig.baseUrl}/#organization` },
+      ...(sameAs.length > 0 ? { sameAs } : {}),
+    };
+  });
 
   const breadcrumbLd = buildBreadcrumbSchema(safeLocale, [
     { name: isArabic ? "الرئيسية" : "Home", path: "" },
     { name: isArabic ? "الأطباء" : "Doctors", path: "doctors" },
   ]);
 
-  const jsonLdBlocks = buildPageJsonLd("doctors", safeLocale, [
+  const jsonLdBlocks = buildPageJsonLd("doctors", safeLocale, settings, [
     ...physicianLds,
     breadcrumbLd,
   ]);
@@ -163,6 +179,12 @@ export default async function DoctorsPage({
                     )}
 
                     <div className="mt-5 flex flex-wrap items-center gap-2">
+                      <Link
+                        href={`/${safeLocale}/doctors/${doc.slug}`}
+                        className="inline-flex items-center gap-2 rounded-full border border-primary px-5 py-2.5 text-sm font-semibold text-primary transition hover:bg-primary/5"
+                      >
+                        {isArabic ? "الملف المهني" : "Professional profile"}
+                      </Link>
                       <Link
                         href={`/${safeLocale}/contact?doctor=${doc.slug}`}
                         className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-primary-light"

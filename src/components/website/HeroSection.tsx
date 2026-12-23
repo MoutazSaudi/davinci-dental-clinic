@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import type { Locale } from "@/lib/i18n";
 
 import { Swiper, SwiperSlide } from "swiper/react";
@@ -21,7 +22,7 @@ export type SlideContent = {
     name: string;
     specialty: string;
     experience: string;
-    rating: string;
+    credential: string;
     imageSrc: string;
   };
   bgImage?: string;
@@ -31,9 +32,20 @@ type HeroSectionProps = {
   locale: Locale;
   content: SlideContent;
   slides?: SlideContent[];
+  doctor?: {
+    name: string;
+    specialization: string;
+    image: string | null;
+    profileHref: string;
+  };
 };
 
-export function HeroSection({ locale, content, slides }: HeroSectionProps) {
+export function HeroSection({
+  locale,
+  content,
+  slides,
+  doctor,
+}: HeroSectionProps) {
   const isRtl = locale === "ar";
 
   const [swiperInstance, setSwiperInstance] = useState<SwiperType | null>(null);
@@ -41,34 +53,42 @@ export function HeroSection({ locale, content, slides }: HeroSectionProps) {
   const [isDoctorModalOpen, setIsDoctorModalOpen] = useState(false);
 
   const drMouhannadData = {
-    name: isRtl ? "د. مهند سعودي" : "DR. MOUHANNAD SAUDI",
-    specialty: isRtl
-      ? "أخصائي تقويم الأسنان وآلام الفم والوجه"
-      : "ORTHODONTIST & OROFACIAL PAIN SPECIALIST",
+    name: doctor?.name ?? (isRtl ? "الدكتور مهند سعودي" : "DR. MOUHANNAD SAUDI"),
+    specialty:
+      doctor?.specialization ??
+      (isRtl
+        ? "طبيب أسنان واختصاصي تقويم الفكين والأسنان"
+        : "DENTIST & ORTHODONTIC SPECIALIST"),
     experience: isRtl
-      ? "اختصاصي آلام الفم والوجه واضطرابات مفصل الفك - USC"
-      : "USC DIPLOMA IN OROFACIAL PAIN",
-    rating: "USC",
-    imageSrc: "/images/doctors/DrMuhanad.jpeg",
+      ? "تقويم الأسنان منذ 2005"
+      : "ORTHODONTICS SINCE 2005",
+    credential: "DDS · 1998",
+    imageSrc: doctor?.image ?? "/images/doctors/DrMuhanad.jpeg",
   };
 
   const defaultSlides: SlideContent[] = slides || [
     {
       title: isRtl
-        ? "علاج اضطرابات المفصل\nوآلام الوجه والفكين"
-        : "TMJ & OROFACIAL PAIN CARE",
+        ? "اضطرابات المفصل الفكي\nوآلام الفم والوجه"
+        : "TMJ & OROFACIAL PAIN",
       description: isRtl
-        ? "التشخيص • العلاج • التسكين"
-        : "DIAGNOSE • TREAT • RELIEVE",
+        ? "الأعراض • التقييم المهني • المعلومات"
+        : "SYMPTOMS • PROFESSIONAL ASSESSMENT • INFORMATION",
       badges: isRtl
         ? [
             "اضطرابات المفصل الصدغي الفكي",
             "آلام الفك",
-            "الصداع المزمن",
+            "الصداع وآلام الوجه",
             "صرير الأسنان",
             "آلام الوجه",
           ]
-        : ["TMJ DISORDERS", "JAW PAIN", "HEADACHES", "BRUXISM", "FACIAL PAIN"],
+        : [
+            "TMJ DISORDERS",
+            "JAW PAIN",
+            "HEADACHES & FACIAL PAIN",
+            "BRUXISM",
+            "FACIAL PAIN",
+          ],
       doctorCard: drMouhannadData,
       bgImage: "/images/hero/hero1.webp",
     },
@@ -144,6 +164,31 @@ export function HeroSection({ locale, content, slides }: HeroSectionProps) {
           ],
       doctorCard: drMouhannadData,
       bgImage: "/images/hero/hero4.webp",
+    },
+    {
+      title: isRtl
+        ? "الدكتور مهند سعودي\nآلام الفم والوجه وTMJ"
+        : "DR. MOUHANNAD SAUDI\nOROFACIAL PAIN & TMJ",
+      description: isRtl
+        ? "تدريب تخصصي في آلام الفم والوجه واضطرابات المفصل الفكي من جامعة جنوب كاليفورنيا (USC)."
+        : "Specialist training in Orofacial Pain and TMJ Disorders at the University of Southern California (USC).",
+      badges: isRtl
+        ? [
+            "د. مهند سعودي",
+            "دبلوم جامعة جنوب كاليفورنيا",
+            "اضطرابات المفصل الفكي الصدغي (TMD)",
+            "تقويم الفكين والأسنان",
+            "الملف المهني للطبيب",
+          ]
+        : [
+            "Dr. Mouhannad Saudi",
+            "USC Diploma",
+            "TMJ & TMD",
+            "Orthodontics",
+            "Professional Profile",
+          ],
+      doctorCard: drMouhannadData,
+      bgImage: "/images/hero/hero5.webp",
     },
   ];
 
@@ -347,7 +392,7 @@ export function HeroSection({ locale, content, slides }: HeroSectionProps) {
                             </span>
 
                             <span className="shrink-0 font-bold text-amber-600">
-                              ({slide.doctorCard?.rating})
+                              {slide.doctorCard?.credential}
                             </span>
                           </div>
 
@@ -359,7 +404,7 @@ export function HeroSection({ locale, content, slides }: HeroSectionProps) {
                     </div>
                   </div>
 
-                  {slideIdx === 0 && (
+                  {(slideIdx === 0 || slideIdx === 4) && (
                     <motion.div
                       initial={{ opacity: 0 }}
                       animate={{ opacity: 1 }}
@@ -438,8 +483,11 @@ export function HeroSection({ locale, content, slides }: HeroSectionProps) {
               <div className="grid max-h-[92dvh] min-h-0 grid-rows-[160px_1fr] sm:max-h-[90vh] sm:grid-rows-[200px_1fr] lg:h-[90vh] lg:max-h-[90vh] lg:grid-cols-[320px_1fr] lg:grid-rows-1">
                 <div className="relative min-h-0 overflow-hidden bg-slate-100">
                   <Image
-                    src="/images/doctors/DrMuhanad.jpeg"
-                    alt={isRtl ? "د. مهند سعودي" : "Dr. Mouhannad Saudi"}
+                    src={doctor?.image ?? "/images/doctors/DrMuhanad.jpeg"}
+                    alt={
+                      doctor?.name ??
+                      (isRtl ? "الدكتور مهند سعودي" : "Dr. Mouhannad Saudi")
+                    }
                     fill
                     className="object-cover object-top lg:object-contain lg:object-center"
                     sizes="(max-width: 1024px) 100vw, 320px"
@@ -448,13 +496,17 @@ export function HeroSection({ locale, content, slides }: HeroSectionProps) {
 
                   <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent p-4 pt-20 text-white sm:p-6 sm:pt-32">
                     <h2 className="text-lg font-black sm:text-2xl">
-                      {isRtl ? "د. مهند سعودي" : "DR. MOUHANNAD SAUDI"}
+                      {doctor?.name ??
+                        (isRtl
+                          ? "الدكتور مهند سعودي"
+                          : "DR. MOUHANNAD SAUDI")}
                     </h2>
 
                     <p className="mt-0.5 text-xs font-medium text-white/85 sm:mt-1 sm:text-sm">
-                      {isRtl
-                        ? "أخصائي أول تقويم الأسنان"
-                        : "Senior Orthodontist"}
+                      {doctor?.specialization ??
+                        (isRtl
+                          ? "طبيب أسنان واختصاصي تقويم الفكين والأسنان"
+                          : "Dentist and orthodontic specialist")}
                     </p>
                   </div>
                 </div>
@@ -466,109 +518,48 @@ export function HeroSection({ locale, content, slides }: HeroSectionProps) {
                     </p>
 
                     <h3 className="mt-2 text-xl font-black tracking-tight text-slate-900 sm:text-2xl lg:text-3xl">
-                      {isRtl ? "د. مهند سعودي" : "Dr. Mouhannad Saudi"}
+                      {doctor?.name ??
+                        (isRtl
+                          ? "الدكتور مهند سعودي"
+                          : "Dr. Mouhannad Saudi")}
                     </h3>
 
                     <p className="mt-3 max-w-2xl text-xs leading-6 text-slate-600 sm:mt-4 sm:text-sm sm:leading-7">
                       {isRtl
-                        ? "أخصائي أول في تقويم الأسنان وآلام الفم والوجه واضطرابات مفصل الفك، مع خبرة تمتد لأكثر من 20 عامًا في مجال تقويم الأسنان."
-                        : "Senior Orthodontist specializing in orthodontics, orofacial pain, and TMJ disorders, with more than 20 years of experience in orthodontic practice."}
+                        ? "طبيب أسنان واختصاصي تقويم الفكين والأسنان، مع تدريب تخصصي في آلام الفم والوجه واضطرابات المفصل الفكي الصدغي."
+                        : "Dentist and orthodontic specialist, with specialist training in Orofacial Pain and Temporomandibular Disorders."}
                     </p>
                   </div>
 
-                  <section className="mb-6 sm:mb-8">
-                    <h4 className="mb-3 text-base font-black text-slate-900 sm:mb-4 sm:text-lg">
+                  <section className="rounded-2xl border border-slate-100 bg-slate-50 p-5 sm:p-7">
+                    <h4 className="text-base font-black text-slate-900 sm:text-lg">
                       {isRtl
-                        ? "المؤهلات الأكاديمية"
-                        : "Academic Qualifications"}
+                        ? "الملف المهني الكامل"
+                        : "Complete professional profile"}
                     </h4>
-
-                    <div className="space-y-2.5 sm:space-y-3">
-                      <ProfileItem>
-                        {isRtl
-                          ? "اختصاصي في آلام الفم والوجه واضطرابات مفصل الفك، جامعة جنوب كاليفورنيا (USC)، الولايات المتحدة الأمريكية – 2026"
-                          : "High Diploma in Orofacial Pain and TMJ Disorders, University of Southern California (USC), USA – 2026"}
-                      </ProfileItem>
-
-                      <ProfileItem>
-                        {isRtl
-                          ? "ماجستير مهني في تقويم الأسنان والفكين، جامعة القديس يوسف (USJ)، لبنان – 2005"
-                          : "Professional Master's Degree in Orthodontics, Saint Joseph University (USJ), Lebanon – 2005"}
-                      </ProfileItem>
-
-                      <ProfileItem>
-                        {isRtl
-                          ? "باحث في التطبيقات السريرية لليزر في تسريع علاج تقويم الأسنان، جامعة العلوم الماليزية (USM) – 2018"
-                          : "Researcher in Clinical Laser Applications for Accelerating Orthodontic Treatment, University of Science Malaysia (USM) – 2018"}
-                      </ProfileItem>
-
-                      <ProfileItem>
-                        {isRtl
-                          ? "إجازة دكتور في طب الأسنان وجراحتها – 1998"
-                          : "Doctor of Dental Surgery (DDS) – 1998"}
-                      </ProfileItem>
-                    </div>
-                  </section>
-
-                  <section className="mb-6 sm:mb-8">
-                    <h4 className="mb-3 text-base font-black text-slate-900 sm:mb-4 sm:text-lg">
-                      {isRtl ? "الخبرة المهنية" : "Professional Experience"}
-                    </h4>
-
-                    <div className="space-y-2.5 sm:space-y-3">
-                      <ProfileItem>
-                        {isRtl
-                          ? "أستاذ محاضر في مركز التخصصات الطبية والبورد السوري لتقويم الأسنان"
-                          : "Lecturer at the Medical Specialties Center and the Syrian Orthodontic Board (SOB)"}
-                      </ProfileItem>
-
-                      <ProfileItem>
-                        {isRtl
-                          ? "خبرة في ممارسة تقويم الأسنان منذ 2005"
-                          : "Orthodontic practice experience since 2005"}
-                      </ProfileItem>
-
-                      <ProfileItem>
-                        {isRtl
-                          ? "أخصائي أول تقويم الأسنان منذ 2009"
-                          : "Senior Orthodontist since 2009"}
-                      </ProfileItem>
-
-                      <ProfileItem>
-                        {isRtl
-                          ? "رئيس قسم تقويم الأسنان منذ 2016"
-                          : "Head of the Orthodontics Department since 2016"}
-                      </ProfileItem>
-                    </div>
-                  </section>
-
-                  <section>
-                    <h4 className="mb-3 text-base font-black text-slate-900 sm:mb-4 sm:text-lg">
-                      {isRtl ? "العضويات المهنية" : "Professional Memberships"}
-                    </h4>
-
-                    <div className="grid gap-2.5 sm:grid-cols-2 sm:gap-3">
-                      <div className="rounded-xl border border-slate-100 bg-slate-50 p-4 sm:p-5">
-                        <div className="text-lg font-black text-slate-900 sm:text-xl">
-                          AAO
-                        </div>
-                        <p className="mt-1.5 text-xs leading-5 text-slate-600 sm:mt-2 sm:text-sm sm:leading-6">
-                          {isRtl
-                            ? "زميل الجمعية الأمريكية لتقويم الأسنان"
-                            : "Fellow, American Association of Orthodontists"}
-                        </p>
-                      </div>
-
-                      <div className="rounded-xl border border-slate-100 bg-slate-50 p-4 sm:p-5">
-                        <div className="text-lg font-black text-slate-900 sm:text-xl">
-                          AAOP
-                        </div>
-                        <p className="mt-1.5 text-xs leading-5 text-slate-600 sm:mt-2 sm:text-sm sm:leading-6">
-                          {isRtl
-                            ? "زميل الأكاديمية الأمريكية لآلام الفم والوجه"
-                            : "Fellow, American Academy of Orofacial Pain"}
-                        </p>
-                      </div>
+                    <p className="mt-3 text-sm leading-7 text-slate-600">
+                      {isRtl
+                        ? "اطّلع على المؤهلات الأكاديمية والتخصصية، والخبرة المهنية، والعضويات والزمالات، ومعلومات TMJ وTMD."
+                        : "Explore the academic and specialist qualifications, professional experience, memberships and fellowships, and information about TMJ and TMD."}
+                    </p>
+                    <div className="mt-5 flex flex-wrap gap-3">
+                      <Link
+                        href={
+                          doctor?.profileHref ??
+                          `/${locale}/doctors/dr-mouhannad-saudi`
+                        }
+                        onClick={() => setIsDoctorModalOpen(false)}
+                        className="inline-flex min-h-11 items-center rounded-full bg-primary px-5 text-sm font-bold text-white transition hover:bg-primary-light"
+                      >
+                        {isRtl ? "عرض الملف المهني" : "View professional profile"}
+                      </Link>
+                      <Link
+                        href={`/${locale}/contact?doctor=dr-mouhannad-saudi`}
+                        onClick={() => setIsDoctorModalOpen(false)}
+                        className="inline-flex min-h-11 items-center rounded-full border border-primary px-5 text-sm font-bold text-primary transition hover:bg-primary/5"
+                      >
+                        {isRtl ? "تواصل واحجز" : "Contact and book"}
+                      </Link>
                     </div>
                   </section>
                 </div>
@@ -578,15 +569,5 @@ export function HeroSection({ locale, content, slides }: HeroSectionProps) {
         )}
       </AnimatePresence>
     </>
-  );
-}
-
-function ProfileItem({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="flex gap-2.5 rounded-xl border border-slate-100 bg-slate-50 p-3.5 sm:gap-3 sm:p-4">
-      <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-slate-400 sm:mt-2" />
-
-      <p className="text-xs leading-6 text-slate-600 sm:text-sm">{children}</p>
-    </div>
   );
 }

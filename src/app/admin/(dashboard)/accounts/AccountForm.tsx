@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useMemo, useState } from "react";
 import PasswordInput from "@/components/admin/PasswordInput";
 import { useAdminT } from "@/app/hooks/useAdminT";
+import type { AdminPermission, AdminRole } from "@/lib/auth";
 
 export type AccountRow = {
   id: string;
@@ -28,9 +29,14 @@ const ALL_PERMISSIONS = [
   "GALLERY",
   "FAQ",
   "SERVICES",
+  "CLINIC_SETTINGS",
+  "ACCOUNTS",
+  "VIDEOS",
+  "BLOGS",
 ] as const;
 
 type Permission = (typeof ALL_PERMISSIONS)[number];
+type DoctorOption = { id: string; name: { en: string; ar: string } };
 
 type ErrorField =
   | "username"
@@ -45,6 +51,10 @@ type Touched = Partial<Record<ErrorField, boolean>>;
 interface Props {
   open: boolean;
   editing: AccountRow | null;
+  currentUserId: string;
+  currentUserRole: AdminRole;
+  currentPermissions: AdminPermission[];
+  doctors: DoctorOption[];
   onClose: () => void;
   onSaved: () => void | Promise<void>;
 }
@@ -56,31 +66,53 @@ const PASSWORD_MIN = 8;
 const PASSWORD_MAX = 200;
 const USERNAME_PATTERN = /^[a-z0-9_-]+$/i;
 
-export default function AccountForm({ open, editing, onClose, onSaved }: Props) {
+export default function AccountForm({
+  open,
+  editing,
+  currentUserId,
+  currentUserRole,
+  currentPermissions,
+  doctors,
+  onClose,
+  onSaved,
+}: Props) {
   const { t, isRtl } = useAdminT();
+  const canManageAllAccounts = currentUserRole === "ADMIN";
+  const isSelfEditing =
+    currentUserRole === "EDITOR" && editing?.id === currentUserId;
+  const assignablePermissions = useMemo<readonly Permission[]>(
+    () =>
+      canManageAllAccounts
+        ? ALL_PERMISSIONS
+        : ALL_PERMISSIONS.filter((permission) =>
+            currentPermissions.includes(permission)
+          ),
+    [canManageAllAccounts, currentPermissions]
+  );
+  const hasUnmanagedPermissions =
+    currentUserRole === "EDITOR" &&
+    (editing?.permissions.some(
+      (permission) =>
+        !assignablePermissions.includes(permission as Permission)
+    ) ??
+      false);
 
   const [doctorId, setDoctorId] = useState(editing?.doctorId ?? "");
-  const [doctors, setDoctors] = useState<Array<{ id: string; name: { en: string; ar: string } }>>([]);
   const [username, setUsername] = useState(editing?.username ?? "");
   const [name, setName] = useState(editing?.name ?? "");
   const [password, setPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [role, setRole] = useState<"ADMIN" | "EDITOR">(editing?.role ?? "EDITOR");
-  const [permissions, setPermissions] = useState<Permission[]>(ALL_PERMISSIONS.filter(p => editing?.permissions.includes(p)));
+  const [permissions, setPermissions] = useState<Permission[]>(
+    assignablePermissions.filter((permission) =>
+      editing?.permissions.includes(permission)
+    )
+  );
 
   const [errors, setErrors] = useState<Errors>({});
   const [touched, setTouched] = useState<Touched>({});
   const [serverError, setServerError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-
-  useEffect(() => {
-    if (!open) return;
-    const controller = new AbortController();
-    void fetch("/api/admin/doctors", { signal: controller.signal }).then(r => r.json()).then(data => {
-      if (Array.isArray(data)) setDoctors(data);
-    }).catch(() => { if (!controller.signal.aborted) setServerError(t.common.networkError); });
-    return () => controller.abort();
-  }, [open, t.common.networkError]);
 
   const [previous, setPrevious] = useState({ open, editing });
   if (previous.open !== open || previous.editing !== editing) {
@@ -92,7 +124,11 @@ export default function AccountForm({ open, editing, onClose, onSaved }: Props) 
       setPassword("");
       setNewPassword("");
       setRole(editing.role);
-      setPermissions(ALL_PERMISSIONS.filter(p => editing.permissions.includes(p)));
+      setPermissions(
+        assignablePermissions.filter((permission) =>
+          editing.permissions.includes(permission)
+        )
+      );
     } else {
       setUsername("");
       setName("");
@@ -144,12 +180,16 @@ export default function AccountForm({ open, editing, onClose, onSaved }: Props) 
 
   const validatePermissions = useCallback(
     (r: "ADMIN" | "EDITOR", perms: Permission[]): string | null => {
-      if (r === "EDITOR" && perms.length === 0) {
+      if (
+        r === "EDITOR" &&
+        perms.length === 0 &&
+        !hasUnmanagedPermissions
+      ) {
         return t.accounts.errorPermissionRequired;
       }
       return null;
     },
-    [t]
+    [hasUnmanagedPermissions, t]
   );
 
   /* ─────────────── Error helpers ─────────────── */
@@ -283,8 +323,9 @@ export default function AccountForm({ open, editing, onClose, onSaved }: Props) 
             doctorId: doctorId || null,
             name: name.trim() || undefined,
             password,
-            role,
-            permissions: role === "ADMIN" ? [] : permissions,
+            role: canManageAllAccounts ? role : "EDITOR",
+            permissions:
+              canManageAllAccounts && role === "ADMIN" ? [] : permissions,
           }),
         });
 
@@ -295,12 +336,18 @@ export default function AccountForm({ open, editing, onClose, onSaved }: Props) 
         }
       } else {
         const body: Record<string, unknown> = {
-          doctorId: doctorId || null,
           name: name.trim() || undefined,
-          role,
-          permissions: role === "ADMIN" ? [] : permissions,
         };
-        if (newPassword) body.newPassword = newPassword;
+        if (canManageAllAccounts) {
+          body.doctorId = doctorId || null;
+          body.role = role;
+          body.permissions = role === "ADMIN" ? [] : permissions;
+        } else if (!isSelfEditing) {
+          body.doctorId = doctorId || null;
+          body.role = "EDITOR";
+          body.permissions = permissions;
+        }
+        if (newPassword && !isSelfEditing) body.newPassword = newPassword;
 
         const res = await fetch(
           `/api/admin/accounts?id=${encodeURIComponent(editing.id)}`,
@@ -492,7 +539,7 @@ export default function AccountForm({ open, editing, onClose, onSaved }: Props) 
                   aria-invalid={Boolean(showError("password"))}
                 />
               </Field>
-            ) : (
+            ) : !isSelfEditing ? (
               <Field
                 label={t.accounts.resetPassword}
                 hint={t.accounts.resetPasswordHint}
@@ -510,79 +557,85 @@ export default function AccountForm({ open, editing, onClose, onSaved }: Props) 
                   aria-invalid={Boolean(showError("newPassword"))}
                 />
               </Field>
-            )}
+            ) : null}
           </Section>
 
-          <label className="block text-sm">
-            {t.accounts.linkedDoctor}
-            <select value={doctorId} onChange={e => setDoctorId(e.target.value)} className={fieldClass(false)}>
-              <option value="">{t.appointments.unassignedShort}</option>
-              {doctors.map(d => <option key={d.id} value={d.id}>{d.name[isRtl ? "ar" : "en"]}</option>)}
-            </select>
-          </label>
+          {!isSelfEditing && (
+            <label className="block text-sm">
+              {t.accounts.linkedDoctor}
+              <select value={doctorId} onChange={e => setDoctorId(e.target.value)} className={fieldClass(false)}>
+                <option value="">{t.appointments.unassignedShort}</option>
+                {doctors.map(d => <option key={d.id} value={d.id}>{d.name[isRtl ? "ar" : "en"]}</option>)}
+              </select>
+            </label>
+          )}
           {/* ───────── Role ───────── */}
-          <Section
-            title={t.accounts.sectionRole}
-            description={t.accounts.sectionRoleDesc}
-          >
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <label
-                className={`flex items-start gap-2 rounded-lg border p-3 cursor-pointer transition-colors ${
-                  role === "EDITOR"
-                    ? "border-[var(--color-primary)] bg-[var(--color-primary-soft)]"
-                    : "border-[var(--color-border)]"
-                }`}
-              >
-                <input
-                  type="radio"
-                  name="role"
-                  checked={role === "EDITOR"}
-                  onChange={() => handleRoleChange("EDITOR")}
-                  className="mt-1"
-                />
-                <div>
-                  <div className="text-sm font-semibold">
-                    {t.accounts.roleEditor}
+          {!isSelfEditing && (
+            <Section
+              title={t.accounts.sectionRole}
+              description={t.accounts.sectionRoleDesc}
+            >
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <label
+                  className={`flex items-start gap-2 rounded-lg border p-3 cursor-pointer transition-colors ${
+                    role === "EDITOR"
+                      ? "border-[var(--color-primary)] bg-[var(--color-primary-soft)]"
+                      : "border-[var(--color-border)]"
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="role"
+                    checked={role === "EDITOR"}
+                    onChange={() => handleRoleChange("EDITOR")}
+                    className="mt-1"
+                  />
+                  <div>
+                    <div className="text-sm font-semibold">
+                      {t.accounts.roleEditor}
+                    </div>
+                    <div className="text-xs text-[var(--color-foreground-muted)]">
+                      {t.accounts.roleEditorDesc}
+                    </div>
                   </div>
-                  <div className="text-xs text-[var(--color-foreground-muted)]">
-                    {t.accounts.roleEditorDesc}
-                  </div>
-                </div>
-              </label>
-              <label
-                className={`flex items-start gap-2 rounded-lg border p-3 cursor-pointer transition-colors ${
-                  role === "ADMIN"
-                    ? "border-[var(--color-primary)] bg-[var(--color-primary-soft)]"
-                    : "border-[var(--color-border)]"
-                }`}
-              >
-                <input
-                  type="radio"
-                  name="role"
-                  checked={role === "ADMIN"}
-                  onChange={() => handleRoleChange("ADMIN")}
-                  className="mt-1"
-                />
-                <div>
-                  <div className="text-sm font-semibold">
-                    {t.accounts.roleAdmin}
-                  </div>
-                  <div className="text-xs text-[var(--color-foreground-muted)]">
-                    {t.accounts.roleAdminDesc}
-                  </div>
-                </div>
-              </label>
-            </div>
-          </Section>
+                </label>
+                {canManageAllAccounts && (
+                  <label
+                    className={`flex items-start gap-2 rounded-lg border p-3 cursor-pointer transition-colors ${
+                      role === "ADMIN"
+                        ? "border-[var(--color-primary)] bg-[var(--color-primary-soft)]"
+                        : "border-[var(--color-border)]"
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="role"
+                      checked={role === "ADMIN"}
+                      onChange={() => handleRoleChange("ADMIN")}
+                      className="mt-1"
+                    />
+                    <div>
+                      <div className="text-sm font-semibold">
+                        {t.accounts.roleAdmin}
+                      </div>
+                      <div className="text-xs text-[var(--color-foreground-muted)]">
+                        {t.accounts.roleAdminDesc}
+                      </div>
+                    </div>
+                  </label>
+                )}
+              </div>
+            </Section>
+          )}
 
           {/* ───────── Permissions ───────── */}
-          {role === "EDITOR" && (
+          {role === "EDITOR" && !isSelfEditing && (
             <Section
               title={t.accounts.sectionPermissions}
               description={t.accounts.sectionPermissionsDesc}
             >
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                {ALL_PERMISSIONS.map((p) => {
+                {assignablePermissions.map((p) => {
                   const hasError = Boolean(showError("permissions"));
                   return (
                     <label

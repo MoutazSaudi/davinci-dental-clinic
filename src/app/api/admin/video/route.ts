@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
-import { requireAdminRoleApi } from "@/lib/auth";
+import { requirePermissionApi } from "@/lib/auth";
 import { getActiveVideo, replaceActiveVideo } from "@/lib/services/video.service";
 import { ensureVideoStorageDirectory, readVideoUpload } from "@/lib/services/video-storage";
 import { isVideoStorageErrorCode, VIDEO_STORAGE_ERROR_MESSAGES, videoMetadataError, VideoUploadError } from "@/lib/validations/video";
@@ -22,7 +22,7 @@ function failure(error: unknown) {
 
 export async function GET() {
   try {
-    const auth = await requireAdminRoleApi();
+    const auth = await requirePermissionApi("VIDEOS");
     if (auth instanceof NextResponse) return auth;
     return NextResponse.json(await getActiveVideo(), { headers: { "Cache-Control": "no-store" } });
   } catch (error) { return failure(error); }
@@ -32,7 +32,7 @@ export async function GET() {
 // without buffering an unbounded multipart form or raising Server Action limits.
 export async function POST(request: Request) {
   try {
-    const auth = await requireAdminRoleApi();
+    const auth = await requirePermissionApi("VIDEOS");
     if (auth instanceof NextResponse) return auth;
     if (auth.user.mustChangePassword) return NextResponse.json({ error: "forbidden" }, { status: 403 });
     const origin = request.headers.get("origin");

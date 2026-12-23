@@ -3,13 +3,24 @@
 import React, { useEffect, useMemo, useState } from "react";
 import AdminTable from "@/components/admin/AdminTable";
 import { useAdminT } from "@/app/hooks/useAdminT";
+import type { AdminPermission, AdminRole } from "@/lib/auth";
 import AccountForm, { AccountRow } from "./AccountForm";
+
+type DoctorOption = { id: string; name: { en: string; ar: string } };
 
 interface Props {
   currentUserId: string;
+  currentUserRole: AdminRole;
+  currentPermissions: AdminPermission[];
+  doctors: DoctorOption[];
 }
 
-export default function AccountsAdminClient({ currentUserId }: Props) {
+export default function AccountsAdminClient({
+  currentUserId,
+  currentUserRole,
+  currentPermissions,
+  doctors,
+}: Props) {
   const [items, setItems] = useState<AccountRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [open, setOpen] = useState(false);
@@ -148,6 +159,8 @@ export default function AccountsAdminClient({ currentUserId }: Props) {
           }
           renderRow={(item) => {
             const isSelf = item.id === currentUserId;
+            const canManageTarget =
+              currentUserRole === "ADMIN" || item.role === "EDITOR";
 
             return (
               <>
@@ -234,21 +247,23 @@ export default function AccountsAdminClient({ currentUserId }: Props) {
                   </span>
                 </td>
 
-                {/* Actions — hidden for self */}
+                {/* Prevent users from managing their own account status. */}
                 <td className="p-3 align-middle">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <button
-                      onClick={() => openEdit(item)}
-                      className="py-1.5 px-3 border rounded-md text-xs font-medium hover:bg-[var(--color-background-soft)] transition-colors"
-                      style={{
-                        borderColor: "var(--color-border)",
-                        color: "var(--color-foreground)",
-                      }}
-                    >
-                      {t.common.edit}
-                    </button>
+                    {canManageTarget && (
+                      <button
+                        onClick={() => openEdit(item)}
+                        className="py-1.5 px-3 border rounded-md text-xs font-medium hover:bg-[var(--color-background-soft)] transition-colors"
+                        style={{
+                          borderColor: "var(--color-border)",
+                          color: "var(--color-foreground)",
+                        }}
+                      >
+                        {t.common.edit}
+                      </button>
+                    )}
 
-                    {!isSelf && (
+                    {!isSelf && canManageTarget && (
                       <>
                         <button
                           onClick={() => handleToggleActive(item)}
@@ -290,6 +305,10 @@ export default function AccountsAdminClient({ currentUserId }: Props) {
       <AccountForm
         open={open}
         editing={editing}
+        currentUserId={currentUserId}
+        currentUserRole={currentUserRole}
+        currentPermissions={currentPermissions}
+        doctors={doctors}
         onClose={() => {
           setOpen(false);
           setEditing(null);

@@ -8,27 +8,24 @@ import { Footer } from "@/components/website/Footer";
 import { Header } from "@/components/website/Header";
 import { PageHeader } from "@/components/website/PageHeader";
 import { ServiceRequestForm } from "@/components/website/ServiceRequestForm";
-import { getServiceBySlug, serviceCatalog } from "@/data/mock/services";
-import { clinicContactData, siteConfig } from "@/data/site";
+import { siteConfig } from "@/data/site";
 import { getMessages, locales, type Locale } from "@/lib/i18n";
 import {
+  getPublishedServiceLocales,
+  getPublishedServices,
+  getServiceBySlug,
+} from "@/lib/services/service.service";
+import { getClinicSettings } from "@/lib/services/clinic-settings.service";
+import {
+  buildLocalizedAlternates,
   buildPageUrl,
   buildOrganizationSchema,
   buildWebsiteSchema,
   buildBreadcrumbSchema,
-  seoDefaults,
-  geoData,
+  localizeClinicLocation,
 } from "@/data/seo";
 
-/* ═══════════════════════════════════════════════════
-   Static params
-   ═══════════════════════════════════════════════════ */
-
-export function generateStaticParams() {
-  return locales.flatMap((locale) =>
-    serviceCatalog.map((service) => ({ locale, slug: service.slug })),
-  );
-}
+export const dynamic = "force-dynamic";
 
 /* ═══════════════════════════════════════════════════
    SEO — dynamic per slug, uses seo.ts helpers
@@ -41,23 +38,37 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale, slug } = await params;
   const safeLocale = locale === "ar" ? "ar" : "en";
-  const service = getServiceBySlug(safeLocale as Locale, slug);
+  const [service, availableLocales, settings] = await Promise.all([
+    getServiceBySlug(slug, safeLocale as Locale),
+    getPublishedServiceLocales(slug),
+    getClinicSettings(),
+  ]);
 
   if (!service) {
-    return {
-      title: safeLocale === "ar" ? "الخدمة غير موجودة" : "Service not found",
-      robots: { index: false, follow: false },
-    };
+    notFound();
   }
 
-  const title = `${service.title} | ${siteConfig.siteName[safeLocale]}`;
-  const description = service.rich?.intro ?? service.shortDescription;
+  const title =
+    service.seoTitle?.trim() ||
+    `${service.title} | ${siteConfig.siteName[safeLocale]}`;
+  const defaultDescription = localizeClinicLocation(
+    siteConfig.defaultDescription[safeLocale],
+    safeLocale,
+    settings
+  );
+  const description =
+    service.seoDescription?.trim() ||
+    service.rich?.intro ||
+    service.shortDescription ||
+    service.description ||
+    defaultDescription;
   const path = `services/${slug}`;
-  const canonicalUrl = buildPageUrl(safeLocale, path);
-  const alternates = {
-    ar: buildPageUrl("ar", path),
-    en: buildPageUrl("en", path),
-  };
+  const alternates = buildLocalizedAlternates(
+    safeLocale,
+    path,
+    availableLocales
+  );
+  const canonicalUrl = alternates.canonical;
   const ogImageUrl = service.image.startsWith("http")
     ? service.image
     : `${siteConfig.baseUrl}${service.image}`;
@@ -69,17 +80,12 @@ export async function generateMetadata({
       service.title,
       service.category,
       siteConfig.siteName[safeLocale],
-      safeLocale === "ar" ? "عيادة أسنان دمشق" : "dental clinic Damascus",
+      safeLocale === "ar"
+        ? `عيادة أسنان ${settings.localityAr}`
+        : `dental clinic ${settings.localityEn}`,
       safeLocale === "ar" ? "طب أسنان سوريا" : "dental care Syria",
     ],
-    alternates: {
-      canonical: canonicalUrl,
-      languages: {
-        [siteConfig.hreflang.ar]: alternates.ar,
-        [siteConfig.hreflang.en]: alternates.en,
-        "x-default": alternates.en,
-      },
-    },
+    alternates,
     openGraph: {
       type: "article",
       title,
@@ -114,10 +120,8 @@ export async function generateMetadata({
       },
     },
     other: {
-      "geo.region": geoData.region,
-      "geo.placename": geoData.placename[safeLocale],
-      "geo.position": geoData.position,
-      ICBM: geoData.ICBM,
+      "geo.region": settings.countryCode,
+      "geo.placename": safeLocale === "ar" ? settings.localityAr : settings.localityEn,
     },
   };
 }
@@ -138,7 +142,10 @@ export default async function ServiceDetailPage({
     notFound();
   }
 
-  const service = getServiceBySlug(safeLocale as Locale, slug);
+  const [service, settings] = await Promise.all([
+    getServiceBySlug(slug, safeLocale as Locale),
+    getClinicSettings(),
+  ]);
   if (!service) notFound();
 
   const messages = getMessages(safeLocale as Locale);
@@ -193,7 +200,7 @@ export default async function ServiceDetailPage({
   ]);
 
   const jsonLdBlocks = [
-    buildOrganizationSchema(safeLocale),
+    buildOrganizationSchema(safeLocale, settings),
     buildWebsiteSchema(safeLocale),
     procedureLd,
     faqLd,
@@ -201,7 +208,7 @@ export default async function ServiceDetailPage({
   ].filter(Boolean);
 
   // قائمة "خدمات أخرى" — نستثني الحالية
-  const otherServices = serviceCatalog
+  const otherServices = (await getPublishedServices(safeLocale as Locale))
     .filter((s) => s.slug !== service.slug)
     .slice(0, 6);
 
@@ -292,7 +299,7 @@ export default async function ServiceDetailPage({
                           href={`/${safeLocale}/services/${s.slug}`}
                           className="flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm text-foreground-muted transition hover:bg-background-soft hover:text-primary"
                         >
-                          <span>{s.title[safeLocale as Locale]}</span>
+                          <span>{s.title}</span>
                           <span className="text-xs text-teal">
                             {isArabic ? "‹" : "›"}
                           </span>
@@ -398,7 +405,7 @@ export default async function ServiceDetailPage({
                     {isArabic ? "تواصل معنا" : "Contact us"}
                   </Link>
                   <a
-                    href={`tel:${seoDefaults.callNumber}`}
+                    href={`tel:${settings.primaryPhone.replace(/\s/g, "")}`}
                     className="inline-flex rounded-full border border-white/30 px-5 py-3 text-sm font-semibold text-white transition hover:bg-white/10"
                   >
                     {isArabic ? "اتصل الآن" : "Call now"}
@@ -412,11 +419,7 @@ export default async function ServiceDetailPage({
 
       <Footer
         locale={safeLocale as Locale}
-        footer={{
-          phone: clinicContactData.phone,
-          email: clinicContactData.email,
-          address: clinicContactData.address[safeLocale as "en" | "ar"],
-        }}
+        settings={settings}
         nav={messages.nav}
       />
     </main>

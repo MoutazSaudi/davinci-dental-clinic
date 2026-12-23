@@ -3,8 +3,9 @@ import { notFound } from "next/navigation";
 import { Breadcrumbs } from "@/components/website/Breadcrumbs";
 import { ContactForm } from "@/components/website/ContactForm";
 import { PageHeader } from "@/components/website/PageHeader";
-import { clinicContactData } from "@/data/site";
+import { WhatsAppFloat } from "@/components/website/WhatsAppFloat";
 import { locales, type Locale } from "@/lib/i18n";
+import { getClinicSettings } from "@/lib/services/clinic-settings.service";
 import {
   getDoctorsForSelect,
   getServicesForSelect,
@@ -13,8 +14,6 @@ import {
   buildMetadata,
   buildPageJsonLd,
   buildBreadcrumbSchema,
-  seoDefaults,
-  geoData,
 } from "@/data/seo";
 
 /* ═══════════════════════════════════════════════════
@@ -23,19 +22,6 @@ import {
    ═══════════════════════════════════════════════════ */
 
 export const dynamic = "force-dynamic";
-
-/* ═══════════════════════════════════════════════════
-   Derived numbers — single source of truth: seo.ts
-   ═══════════════════════════════════════════════════ */
-
-// wa.me requires digits only (no +, no spaces).
-const WHATSAPP_NUMBER = seoDefaults.whatsappNumber;
-
-// tel: accepts the leading +.
-const CALL_NUMBER = seoDefaults.callNumber;
-
-const MAP_EMBED_SRC =
-  "https://www.google.com/maps/embed?pb=!1m17!1m12!1m3!1d3326.126906047234!2d36.29447268479874!3d33.524085980752886!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m2!1m1!2zMzPCsDMxJzI2LjciTiAzNsKwMTcnMzIuMiJF!5e0!3m2!1sar!2snl!4v1791278526842!5m2!1sar!2snl";
 
 /* ═══════════════════════════════════════════════════
    SEO — كل شيء من src/data/seo.ts
@@ -48,7 +34,8 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
   const safeLocale = locale === "ar" ? "ar" : "en";
-  return buildMetadata("contact", safeLocale);
+  const settings = await getClinicSettings();
+  return buildMetadata("contact", safeLocale, settings);
 }
 
 export function generateStaticParams() {
@@ -71,7 +58,6 @@ export default async function ContactPage({
   }
 
   const isArabic = safeLocale === "ar";
-  const L = safeLocale as "ar" | "en";
 
   /* ═══════════════════════════════════════════════════
      Prefill from URL + fetch doctors/services
@@ -80,9 +66,10 @@ export default async function ContactPage({
   const initialDoctorSlug = sp?.doctor;
   const initialServiceSlug = sp?.service;
 
-  const [doctors, services] = await Promise.all([
+  const [doctors, services, settings] = await Promise.all([
     getDoctorsForSelect(),
     getServicesForSelect(),
+    getClinicSettings(),
   ]);
 
   /* ═══════════════════════════════════════════════════
@@ -94,18 +81,14 @@ export default async function ContactPage({
     { name: isArabic ? "تواصل معنا" : "Contact", path: "contact" },
   ]);
 
-  const jsonLdBlocks = buildPageJsonLd("contact", safeLocale, [breadcrumbLd]);
-
-  /* ═══════════════════════════════════════════════════
-     Info Cards — كل القيم من clinicContactData
-     ═══════════════════════════════════════════════════ */
+  const jsonLdBlocks = buildPageJsonLd("contact", safeLocale, settings, [breadcrumbLd]);
 
   const infoCards = [
-    {
+    ...(settings.whatsappLink || settings.whatsappNumber ? [{
       key: "whatsapp",
       title: isArabic ? "واتساب" : "WhatsApp",
-      value: clinicContactData.whatsapp,
-      href: `https://wa.me/${WHATSAPP_NUMBER}`,
+      value: settings.whatsappNumber,
+      href: settings.whatsappLink || `https://wa.me/${settings.whatsappNumber.replace(/\D/g, "")}`,
       external: true,
       icon: (
         <svg
@@ -117,12 +100,12 @@ export default async function ContactPage({
           <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z" />
         </svg>
       ),
-    },
+    }] : []),
     {
       key: "call",
       title: isArabic ? "اتصال" : "Call",
-      value: clinicContactData.call,
-      href: `tel:${CALL_NUMBER}`,
+      value: settings.primaryPhone,
+      href: `tel:${settings.primaryPhone.replace(/\s/g, "")}`,
       external: false,
       icon: (
         <svg
@@ -144,8 +127,8 @@ export default async function ContactPage({
     {
       key: "email",
       title: isArabic ? "البريد الإلكتروني" : "Email",
-      value: clinicContactData.email,
-      href: `mailto:${clinicContactData.email}`,
+      value: settings.officialEmail,
+      href: `mailto:${settings.officialEmail}`,
       external: false,
       icon: (
         <svg
@@ -167,8 +150,8 @@ export default async function ContactPage({
     {
       key: "address",
       title: isArabic ? "العنوان" : "Address",
-      value: clinicContactData.address[L],
-      href: geoData.mapsUrl,
+      value: isArabic ? settings.addressAr : settings.addressEn,
+      href: settings.googleMapsUrl || undefined,
       external: true,
       icon: (
         <svg
@@ -193,6 +176,21 @@ export default async function ContactPage({
       ),
     },
   ];
+  const primaryPhoneCard = infoCards.find((card) => card.key === "call");
+  if (!primaryPhoneCard) throw new Error("The primary phone contact card is missing.");
+  const additionalPhoneCards = settings.additionalPhones.map((phone, index) => ({
+    ...primaryPhoneCard,
+    key: `call-${index}`,
+    title: isArabic ? `هاتف إضافي ${index + 1}` : `Additional phone ${index + 1}`,
+    value: phone,
+    href: `tel:${phone.replace(/\s/g, "")}`,
+  }));
+  const socialLinks = [
+    { label: "Facebook", url: settings.social.facebook },
+    { label: "Instagram", url: settings.social.instagram },
+    { label: "YouTube", url: settings.social.youtube },
+    ...settings.social.other,
+  ].filter((link) => Boolean(link.url));
 
   return (
     <main
@@ -234,32 +232,46 @@ export default async function ContactPage({
           className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8"
         >
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {infoCards.map((card) => (
-              <a
-                key={card.key}
-                href={card.href}
-                target={card.external ? "_blank" : undefined}
-                rel={card.external ? "noopener noreferrer" : undefined}
-                className="group rounded-[24px] border border-border bg-surface p-5 shadow-[0_12px_28px_rgba(122,28,81,0.04)] transition-all duration-300 hover:-translate-y-1 hover:border-teal/40 hover:shadow-[0_18px_38px_rgba(122,28,81,0.08)]"
-              >
-                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-mint text-teal transition-transform duration-300 group-hover:scale-105">
-                  {card.icon}
-                </div>
-                <h3 className="mt-4 text-lg font-bold text-primary">
-                  {card.title}
-                </h3>
-                <p
-                  className="mt-2 text-sm leading-7 text-foreground-muted"
-                  dir={
-                    card.key === "whatsapp" || card.key === "call"
-                      ? "ltr"
-                      : undefined
-                  }
+            {[...infoCards.slice(0, 2), ...additionalPhoneCards, ...infoCards.slice(2)].map((card) => {
+              const content = (
+                <>
+                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-mint text-teal transition-transform duration-300 group-hover:scale-105">
+                    {card.icon}
+                  </div>
+                  <h3 className="mt-4 text-lg font-bold text-primary">
+                    {card.title}
+                  </h3>
+                  <p
+                    className="mt-2 text-sm leading-7 text-foreground-muted"
+                    dir={
+                      card.key === "whatsapp" || card.key.startsWith("call")
+                        ? "ltr"
+                        : undefined
+                    }
+                  >
+                    {card.value}
+                  </p>
+                </>
+              );
+              const className =
+                "group rounded-[24px] border border-border bg-surface p-5 shadow-[0_12px_28px_rgba(122,28,81,0.04)] transition-all duration-300 hover:-translate-y-1 hover:border-teal/40 hover:shadow-[0_18px_38px_rgba(122,28,81,0.08)]";
+
+              return card.href ? (
+                <a
+                  key={card.key}
+                  href={card.href}
+                  target={card.external ? "_blank" : undefined}
+                  rel={card.external ? "noopener noreferrer" : undefined}
+                  className={className}
                 >
-                  {card.value}
-                </p>
-              </a>
-            ))}
+                  {content}
+                </a>
+              ) : (
+                <div key={card.key} className={className}>
+                  {content}
+                </div>
+              );
+            })}
           </div>
         </section>
 
@@ -282,58 +294,60 @@ export default async function ContactPage({
               </div>
 
               <h2 className="mt-4 text-2xl font-black sm:text-3xl">
-                {isArabic ? "دمشق، سوريا" : "Damascus, Syria"}
+                {isArabic ? settings.localityAr : settings.localityEn}
               </h2>
 
               <p className="mt-3 text-sm leading-7 text-white/80">
-                {isArabic
-                  ? "عيادتنا في منطقة المزرعة، دمشق. على بعد دقائق من وسط المدينة، مع سهولة الوصول عبر المواصلات العامة أو السيارة."
-                  : "Our clinic is in Al-Mazraa, Damascus. Minutes from the city center, easily reachable by public transport or car."}
+                {isArabic ? settings.addressAr : settings.addressEn}
               </p>
 
-              <div className="mt-6 overflow-hidden rounded-[24px] border border-white/10">
-                <iframe
-                  title={
-                    isArabic
-                      ? "موقع عيادة أمل للأسنان على الخريطة"
-                      : "Amal Dental Clinic on map"
-                  }
-                  src={MAP_EMBED_SRC}
-                  loading="lazy"
-                  referrerPolicy="strict-origin-when-cross-origin"
-                  allowFullScreen
-                  className="h-80 w-full border-0"
-                />
-              </div>
-
-              <a
-                href={geoData.mapsUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="group/btn mt-5 inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-primary transition hover:bg-background-soft"
-              >
-                {isArabic ? "افتح في خرائط جوجل" : "Open in Google Maps"}
-                <svg
-                  className="h-4 w-4 transition-transform group-hover/btn:translate-x-0.5 group-hover/btn:-translate-y-0.5 rtl:-scale-x-100 rtl:group-hover/btn:-translate-x-0.5 rtl:group-hover/btn:-translate-y-0.5"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                  strokeWidth={2.5}
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M4.5 19.5l15-15m0 0H8.25m11.25 0v11.25"
+              {settings.googleMapsEmbedUrl && (
+                <div className="mt-6 overflow-hidden rounded-[24px] border border-white/10">
+                  <iframe
+                    title={
+                      isArabic
+                        ? "موقع عيادة أمل للأسنان على الخريطة"
+                        : "Amal Dental Clinic on map"
+                    }
+                    src={settings.googleMapsEmbedUrl}
+                    loading="lazy"
+                    referrerPolicy="strict-origin-when-cross-origin"
+                    allowFullScreen
+                    className="h-80 w-full border-0"
                   />
-                </svg>
-              </a>
+                </div>
+              )}
+
+              {settings.googleMapsUrl && (
+                <a
+                  href={settings.googleMapsUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="group/btn mt-5 inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-primary transition hover:bg-background-soft"
+                >
+                  {isArabic ? "افتح في خرائط جوجل" : "Open in Google Maps"}
+                  <svg
+                    className="h-4 w-4 transition-transform group-hover/btn:translate-x-0.5 group-hover/btn:-translate-y-0.5 rtl:-scale-x-100 rtl:group-hover/btn:-translate-x-0.5 rtl:group-hover/btn:-translate-y-0.5"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                    strokeWidth={2.5}
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      d="M4.5 19.5l15-15m0 0H8.25m11.25 0v11.25"
+                    />
+                  </svg>
+                </a>
+              )}
             </div>
 
             {/* Form */}
             <div className="relative">
               <ContactForm
                 locale={safeLocale as Locale}
-                whatsappNumber={WHATSAPP_NUMBER}
+                whatsappNumber={settings.whatsappNumber.replace(/\D/g, "")}
                 doctors={doctors}
                 services={services}
                 initialDoctorSlug={initialDoctorSlug}
@@ -402,55 +416,25 @@ export default async function ContactPage({
                 {isArabic ? "على وسائل التواصل" : "On social media"}
               </h3>
 
-              <div className="mt-6 flex flex-wrap gap-3">
-                <a
-                  href={clinicContactData.social.facebook}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="Facebook"
-                  className="group inline-flex items-center gap-3 rounded-full border border-border bg-background-soft px-5 py-3 text-sm font-semibold text-primary transition-colors hover:border-teal hover:bg-surface"
-                >
-                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#1877F2] text-white transition-transform group-hover:scale-105">
-                    <svg
-                      className="h-4 w-4"
-                      fill="currentColor"
-                      viewBox="0 0 24 24"
-                      aria-hidden="true"
+              {socialLinks.length > 0 && (
+                <div className="mt-6 flex flex-wrap gap-3">
+                  {socialLinks.map((social) => (
+                    <a
+                      key={social.label}
+                      href={social.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={social.label}
+                      className="group inline-flex items-center gap-3 rounded-full border border-border bg-background-soft px-5 py-3 text-sm font-semibold text-primary transition-colors hover:border-teal hover:bg-surface"
                     >
-                      <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z" />
-                    </svg>
-                  </span>
-                  Facebook
-                </a>
-                <a
-                  href={clinicContactData.social.instagram}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="Instagram"
-                  className="group inline-flex items-center gap-3 rounded-full border border-border bg-background-soft px-5 py-3 text-sm font-semibold text-primary transition-colors hover:border-teal hover:bg-surface"
-                >
-                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-[#F58529] via-[#DD2A7B] to-[#8134AF] text-white transition-transform group-hover:scale-105">
-                    <svg
-                      className="h-4 w-4"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth={2}
-                      viewBox="0 0 24 24"
-                      aria-hidden="true"
-                    >
-                      <rect x="3" y="3" width="18" height="18" rx="5" />
-                      <circle cx="12" cy="12" r="4" />
-                      <circle
-                        cx="17.5"
-                        cy="6.5"
-                        r="0.8"
-                        fill="currentColor"
-                      />
-                    </svg>
-                  </span>
-                  Instagram
-                </a>
-              </div>
+                      <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-white transition-transform group-hover:scale-105">
+                        {social.label.slice(0, 1).toUpperCase()}
+                      </span>
+                      {social.label}
+                    </a>
+                  ))}
+                </div>
+              )}
 
               <p className="mt-6 text-sm leading-7 text-foreground-muted">
                 {isArabic
@@ -461,6 +445,14 @@ export default async function ContactPage({
           </div>
         </section>
       </div>
+
+      {(settings.whatsappLink || settings.whatsappNumber) && (
+        <WhatsAppFloat
+          locale={safeLocale as "ar" | "en"}
+          phone={settings.whatsappNumber.replace(/\D/g, "")}
+          whatsappLink={settings.whatsappLink}
+        />
+      )}
     </main>
   );
 }

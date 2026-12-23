@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { clinicContactData, siteConfig } from "./site";
+import type { ClinicSettingsData } from "@/lib/validations/clinic-settings";
+import { siteConfig } from "./site";
 
 export type Locale = "ar" | "en";
 
@@ -44,20 +45,9 @@ export const seoDefaults = {
     en: "Amal Dental Clinic — Damascus",
   },
   logoPath: "/amal-logo.png",
-  whatsappNumber: clinicContactData.whatsapp.replace(/\D/g, ""),
-  callNumber: clinicContactData.call.replace(/\s/g, ""),
 } as const;
 
 export const geoData = {
-  region: "SY",
-  placename: { ar: "دمشق", en: "Damascus" } as LocalizedString,
-  position: "33.5138;36.2765",
-  ICBM: "33.5138, 36.2765",
-  latitude: 33.5138,
-  longitude: 36.2765,
-  addressCountry: "SY",
-  streetAddress: { ar: "المزرعة", en: "Al-Mazraa" } as LocalizedString,
-  mapsUrl: "https://maps.google.com/?q=Al-Mazraa+Damascus+Syria",
   areaServed: {
     ar: ["سوريا"],
     en: ["Syria"],
@@ -476,39 +466,72 @@ export const pageSeo: Record<PageKey, PageSeoEntry> = {
 };
 
 export function buildPageUrl(locale: Locale, path: string): string {
-  const clean = path.replace(/^\/+/, "");
+  const [pathWithoutQueryOrHash = ""] = path.split(/[?#]/);
+  const clean = pathWithoutQueryOrHash.replace(/^\/+|\/+$/g, "");
   return clean
     ? `${siteConfig.baseUrl}/${locale}/${clean}`
     : `${siteConfig.baseUrl}/${locale}`;
 }
 
-export function buildMetadata(pageKey: PageKey, locale: Locale): Metadata {
-  const entry = pageSeo[pageKey];
-  const canonical = buildPageUrl(locale, entry.path);
-  const ogImagePath = entry.ogImage ?? seoDefaults.defaultOgImage;
-  const ogImageUrl = `${siteConfig.baseUrl}${ogImagePath}`;
+export function buildLocalizedAlternates(
+  locale: Locale,
+  path: string,
+  availableLocales: readonly Locale[]
+) {
+  const languages: Record<string, string> = {};
 
-  const alternates = {
-    ar: buildPageUrl("ar", entry.path),
-    en: buildPageUrl("en", entry.path),
-  };
+  for (const availableLocale of availableLocales) {
+    languages[siteConfig.hreflang[availableLocale]] = buildPageUrl(
+      availableLocale,
+      path
+    );
+  }
+
+  if (availableLocales.includes("en")) {
+    languages["x-default"] = buildPageUrl("en", path);
+  }
 
   return {
-    title: entry.title[locale],
-    description: entry.description[locale],
-    keywords: entry.keywords[locale],
-    alternates: {
-      canonical,
-      languages: {
-        [siteConfig.hreflang.ar]: alternates.ar,
-        [siteConfig.hreflang.en]: alternates.en,
-        "x-default": alternates.en,
-      },
-    },
+    canonical: buildPageUrl(locale, path),
+    languages,
+  };
+}
+
+export function localizeClinicLocation(
+  value: string,
+  locale: Locale,
+  settings: ClinicSettingsData
+) {
+  const configuredCity = locale === "ar" ? "دمشق" : "Damascus";
+  const currentCity = locale === "ar" ? settings.localityAr : settings.localityEn;
+  return value.replaceAll(configuredCity, currentCity);
+}
+
+export function buildMetadata(
+  pageKey: PageKey,
+  locale: Locale,
+  settings: ClinicSettingsData
+): Metadata {
+  const entry = pageSeo[pageKey];
+  const alternates = buildLocalizedAlternates(locale, entry.path, ["ar", "en"]);
+  const canonical = alternates.canonical;
+  const ogImagePath = entry.ogImage ?? seoDefaults.defaultOgImage;
+  const ogImageUrl = `${siteConfig.baseUrl}${ogImagePath}`;
+  const title = localizeClinicLocation(entry.title[locale], locale, settings);
+  const description = localizeClinicLocation(entry.description[locale], locale, settings);
+  const keywords = entry.keywords[locale].map((keyword) =>
+    localizeClinicLocation(keyword, locale, settings)
+  );
+
+  return {
+    title,
+    description,
+    keywords,
+    alternates,
     openGraph: {
       type: "website",
-      title: entry.title[locale],
-      description: entry.description[locale],
+      title,
+      description,
       url: canonical,
       siteName: siteConfig.siteName[locale],
       locale: siteConfig.ogLocale[locale],
@@ -517,14 +540,14 @@ export function buildMetadata(pageKey: PageKey, locale: Locale): Metadata {
           url: ogImageUrl,
           width: 1200,
           height: 630,
-          alt: entry.title[locale],
+          alt: title,
         },
       ],
     },
     twitter: {
       card: "summary_large_image",
-      title: entry.title[locale],
-      description: entry.description[locale],
+      title,
+      description,
       images: [ogImageUrl],
     },
     robots: {
@@ -539,16 +562,24 @@ export function buildMetadata(pageKey: PageKey, locale: Locale): Metadata {
       },
     },
     other: {
-      "geo.region": geoData.region,
-      "geo.placename": geoData.placename[locale],
-      "geo.position": geoData.position,
-      ICBM: geoData.ICBM,
+      "geo.region": settings.countryCode,
+      "geo.placename": locale === "ar" ? settings.localityAr : settings.localityEn,
     },
   };
 }
 
-export function buildOrganizationSchema(locale: Locale) {
+export function buildOrganizationSchema(
+  locale: Locale,
+  settings: ClinicSettingsData
+) {
   const isArabic = locale === "ar";
+  const phoneNumbers = [settings.primaryPhone, ...settings.additionalPhones];
+  const socialLinks = [
+    settings.social.facebook,
+    settings.social.instagram,
+    settings.social.youtube,
+    ...settings.social.other.map(({ url }) => url),
+  ].filter((url): url is string => Boolean(url));
   return {
     "@context": "https://schema.org",
     "@type": ["Dentist", "MedicalBusiness", "LocalBusiness"],
@@ -558,29 +589,21 @@ export function buildOrganizationSchema(locale: Locale) {
     url: siteConfig.baseUrl,
     logo: `${siteConfig.baseUrl}${seoDefaults.logoPath}`,
     image: [`${siteConfig.baseUrl}${seoDefaults.defaultOgImage}`],
-    telephone: clinicContactData.phone,
-    email: clinicContactData.email,
+    telephone: phoneNumbers,
+    email: settings.officialEmail,
     priceRange: "$$",
     address: {
       "@type": "PostalAddress",
-      streetAddress: geoData.streetAddress[locale],
-      addressLocality: geoData.placename[locale],
-      addressCountry: geoData.addressCountry,
+      streetAddress: isArabic ? settings.addressAr : settings.addressEn,
+      addressLocality: isArabic ? settings.localityAr : settings.localityEn,
+      addressCountry: settings.countryCode,
     },
-    geo: {
-      "@type": "GeoCoordinates",
-      latitude: geoData.latitude,
-      longitude: geoData.longitude,
-    },
-    hasMap: geoData.mapsUrl,
+    hasMap: settings.googleMapsUrl || undefined,
     areaServed: geoData.areaServed[locale].map((name) => ({
       "@type": "Country",
       name,
     })),
-    sameAs: [
-      clinicContactData.social.facebook,
-      clinicContactData.social.instagram,
-    ],
+    ...(socialLinks.length > 0 ? { sameAs: socialLinks } : {}),
     medicalSpecialty: [
       "Orthodontic",
       "OralSurgery",
@@ -594,10 +617,10 @@ export function buildOrganizationSchema(locale: Locale) {
     contactPoint: [
       {
         "@type": "ContactPoint",
-        telephone: clinicContactData.call,
+        telephone: settings.primaryPhone,
         contactType: isArabic ? "خدمة العملاء" : "customer service",
         availableLanguage: ["ar", "en"],
-        areaServed: ["SY"],
+        areaServed: [settings.countryCode],
       },
     ],
     openingHoursSpecification: geoData.openingHours.map((h) => ({
@@ -609,17 +632,23 @@ export function buildOrganizationSchema(locale: Locale) {
   };
 }
 
-export function buildWebPageSchema(pageKey: PageKey, locale: Locale) {
+export function buildWebPageSchema(
+  pageKey: PageKey,
+  locale: Locale,
+  settings: ClinicSettingsData
+) {
   const entry = pageSeo[pageKey];
   const url = buildPageUrl(locale, entry.path);
   const isArabic = locale === "ar";
+  const title = localizeClinicLocation(entry.title[locale], locale, settings);
+  const description = localizeClinicLocation(entry.description[locale], locale, settings);
   return {
     "@context": "https://schema.org",
     "@type": entry.schemaType ?? "WebPage",
     "@id": `${url}/#webpage`,
     url,
-    name: entry.title[locale],
-    description: entry.description[locale],
+    name: title,
+    description,
     inLanguage: isArabic ? "ar-SY" : "en-US",
     isPartOf: { "@id": `${siteConfig.baseUrl}/#website` },
     about: { "@id": `${siteConfig.baseUrl}/#organization` },
@@ -674,12 +703,13 @@ export function buildFaqSchema(pageKey: PageKey, locale: Locale) {
 export function buildPageJsonLd(
   pageKey: PageKey,
   locale: Locale,
+  settings: ClinicSettingsData,
   extra: object[] = [],
 ) {
   const blocks = [
-    buildOrganizationSchema(locale),
+    buildOrganizationSchema(locale, settings),
     buildWebsiteSchema(locale),
-    buildWebPageSchema(pageKey, locale),
+    buildWebPageSchema(pageKey, locale, settings),
     buildFaqSchema(pageKey, locale),
     ...extra,
   ].filter(Boolean);

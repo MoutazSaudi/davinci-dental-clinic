@@ -5,16 +5,19 @@ import { motion } from "framer-motion";
 type WhatsAppFloatProps = {
   locale: "ar" | "en";
   phone: string;
+  whatsappLink?: string;
 };
 
-export function WhatsAppFloat({ locale, phone }: WhatsAppFloatProps) {
+export function WhatsAppFloat({ locale, phone, whatsappLink }: WhatsAppFloatProps) {
   const isArabic = locale === "ar";
 
   const message = isArabic
     ? "مرحباً، أرغب بالاستفسار عن خدمات عيادة أمل للأسنان."
     : "Hello, I would like to inquire about Amal Dental Clinic's services.";
 
-  const href = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
+  const whatsappUrl = new URL(whatsappLink || `https://wa.me/${phone}`);
+  whatsappUrl.searchParams.set("text", message);
+  const href = whatsappUrl.toString();
 
   return (
     <motion.a

@@ -1,25 +1,27 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { Locale } from "@/lib/i18n";
+import type { ClinicSettingsData } from "@/lib/validations/clinic-settings";
 
 type FooterProps = {
   locale: Locale;
-  footer: {
-    phone: string;
-    email: string;
-    address: string;
-  };
+  settings: ClinicSettingsData;
   nav: Record<string, string>;
 };
 
-const SOCIAL_LINKS = {
-  facebook: "https://www.facebook.com/mouhannad.saoudi.2025",
-  instagram: "https://www.instagram.com/davincidamas",
-};
-
-export function Footer({ locale, footer, nav }: FooterProps) {
+export function Footer({ locale, settings, nav }: FooterProps) {
   const isArabic = locale === "ar";
   const year = new Date().getFullYear();
+  const socialLinks = [
+    { label: "Facebook", url: settings.social.facebook, icon: <FacebookIcon /> },
+    { label: "Instagram", url: settings.social.instagram, icon: <InstagramIcon /> },
+    { label: "YouTube", url: settings.social.youtube, icon: <YouTubeIcon /> },
+    ...settings.social.other.map(({ label, url }) => ({
+      label,
+      url,
+      icon: <span aria-hidden="true">{label.slice(0, 1).toUpperCase()}</span>,
+    })),
+  ].filter((link) => Boolean(link.url));
 
   const quickLinks = [
     { href: `/${locale}`, label: nav.home },
@@ -48,30 +50,26 @@ export function Footer({ locale, footer, nav }: FooterProps) {
             </Link>
             <p className="mt-6 max-w-sm text-sm leading-7 text-white/70">
               {isArabic
-                ? "عيادة أمل للأسنان في دمشق — رعاية تجمع بين الخبرة الأكاديمية والاهتمام الإنساني."
-                : "Amal Dental Clinic in Damascus — dental care combining academic expertise with personal attention."}
+                ? `عيادة أمل للأسنان في ${settings.localityAr} — رعاية تجمع بين الخبرة الأكاديمية والاهتمام الإنساني.`
+                : `Amal Dental Clinic in ${settings.localityEn} — dental care combining academic expertise with personal attention.`}
             </p>
 
-            <div className="mt-8 flex items-center gap-2">
-              <a
-                href={SOCIAL_LINKS.facebook}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="Facebook"
-                className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 text-white/80 transition-colors hover:border-gold hover:text-gold"
-              >
-                <FacebookIcon />
-              </a>
-              <a
-                href={SOCIAL_LINKS.instagram}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="Instagram"
-                className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 text-white/80 transition-colors hover:border-gold hover:text-gold"
-              >
-                <InstagramIcon />
-              </a>
-            </div>
+            {socialLinks.length > 0 && (
+              <div className="mt-8 flex items-center gap-2">
+                {socialLinks.map((link) => (
+                  <a
+                    key={link.label}
+                    href={link.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={link.label}
+                    className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 text-white/80 transition-colors hover:border-gold hover:text-gold"
+                  >
+                    {link.icon}
+                  </a>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* Quick links */}
@@ -105,28 +103,26 @@ export function Footer({ locale, footer, nav }: FooterProps) {
               <li className="flex items-start gap-3">
                 <PhoneIcon className="mt-0.5 h-4 w-4 shrink-0 text-gold/80" />
                 <a
-                  href={`tel:${footer.phone.replace(/\s/g, "")}`}
+                  href={`tel:${settings.primaryPhone.replace(/\s/g, "")}`}
                   dir="ltr"
                   className="transition-colors hover:text-white"
                 >
-                  {footer.phone}
+                  {settings.primaryPhone}
                 </a>
               </li>
               <li className="flex items-start gap-3">
                 <MailIcon className="mt-0.5 h-4 w-4 shrink-0 text-gold/80" />
                 <a
-                  href={`mailto:${footer.email}`}
+                  href={`mailto:${settings.officialEmail}`}
                   className="transition-colors hover:text-white"
                 >
-                  {footer.email}
+                  {settings.officialEmail}
                 </a>
               </li>
               <li className="flex items-start gap-3">
                 <PinIcon className="mt-0.5 h-4 w-4 shrink-0 text-gold/80" />
                 <span>
-                  {isArabic
-                    ? "المزرعة، دمشق، سوريا"
-                    : "Al-Mazraa, Damascus, Syria"}
+                  {isArabic ? settings.addressAr : settings.addressEn}
                 </span>
               </li>
             </ul>
@@ -144,7 +140,7 @@ export function Footer({ locale, footer, nav }: FooterProps) {
               : "Amal Dental Clinic. All rights reserved."}
           </p>
           <p className="flex items-center gap-2">
-            <span>{isArabic ? "دمشق" : "Damascus"}</span>
+            <span>{isArabic ? settings.localityAr : settings.localityEn}</span>
             <span className="h-1 w-1 rounded-full bg-white/40" />
           </p>
         </div>
@@ -200,6 +196,19 @@ function InstagramIcon() {
       <rect x="3" y="3" width="18" height="18" rx="5" />
       <circle cx="12" cy="12" r="4" />
       <circle cx="17.5" cy="6.5" r="0.8" fill="currentColor" />
+    </svg>
+  );
+}
+
+function YouTubeIcon() {
+  return (
+    <svg
+      className="h-4 w-4"
+      fill="currentColor"
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+    >
+      <path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31.4 31.4 0 0 0 0 12a31.4 31.4 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31.4 31.4 0 0 0 24 12a31.4 31.4 0 0 0-.5-5.8ZM9.6 15.6V8.4L15.8 12l-6.2 3.6Z" />
     </svg>
   );
 }

@@ -1,6 +1,6 @@
 
 import { NextRequest, NextResponse } from "next/server";
-import { requireAdminServer } from "@/lib/auth";
+import { requirePermissionApi } from "@/lib/auth";
 import { getWebsiteAnalytics } from "@/lib/analytics";
 
 export const dynamic = "force-dynamic";
@@ -9,7 +9,8 @@ const ALLOWED_DATE_FORMAT =
   /^(today|yesterday|\d+daysAgo|\d{4}-\d{2}-\d{2})$/;
 
 export async function GET(request: NextRequest) {
-  await requireAdminServer();
+  const auth = await requirePermissionApi("OVERVIEW");
+  if (auth instanceof NextResponse) return auth;
 
   try {
     const { searchParams } = new URL(request.url);

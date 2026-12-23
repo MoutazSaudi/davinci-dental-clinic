@@ -1,12 +1,13 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import LogoutButton from "./LogoutButton";
 import { useDashboardSettings } from "@/app/hooks/useDashboardSettings";
 import type { AdminPermission, AdminUserPublic } from "@/lib/auth";
+import { DASHBOARD_NOTIFICATIONS_REFRESH_EVENT } from "@/lib/admin/notifications";
 
 type NavIconName =
   | "overview"
@@ -17,6 +18,7 @@ type NavIconName =
   | "video"
   | "faq"
   | "services"
+  | "blogs"
   | "settings"
   | "accounts";
 
@@ -25,7 +27,6 @@ type NavItem = {
   label: string;
   icon: NavIconName;
   permission: AdminPermission | null;
-  adminOnly?: boolean;
 };
 
 const translations = {
@@ -38,15 +39,23 @@ const translations = {
       { href: "/admin/messages", label: "Messages", icon: "messages", permission: "MESSAGES" },
       { href: "/admin/doctors", label: "Doctors", icon: "doctors", permission: "DOCTORS" },
       { href: "/admin/gallery", label: "Gallery", icon: "gallery", permission: "GALLERY" },
-      { href: "/admin/videos", label: "Video Management", icon: "video", permission: null, adminOnly: true },
+      { href: "/admin/videos", label: "Video Management", icon: "video", permission: "VIDEOS" },
       { href: "/admin/faq", label: "FAQ", icon: "faq", permission: "FAQ" },
       { href: "/admin/services", label: "Services", icon: "services", permission: "SERVICES" },
-      { href: "/admin/accounts", label: "Accounts", icon: "accounts", permission: null, adminOnly: true },
+      { href: "/admin/blogs", label: "Blogs", icon: "blogs", permission: "BLOGS" },
+      { href: "/admin/settings/contact", label: "Contact & Social", icon: "settings", permission: "CLINIC_SETTINGS" },
+      { href: "/admin/accounts", label: "Accounts", icon: "accounts", permission: "ACCOUNTS" },
       { href: "/admin/settings", label: "Settings", icon: "settings", permission: null },
     ] as NavItem[],
     themeLight: "Light",
     themeDark: "Dark",
     language: "AR",
+    enableSounds: "Enable notification sounds",
+    disableSounds: "Disable notification sounds",
+    notificationSoundError: "Unable to enable audio. Check your browser settings.",
+    notificationsError: "Notification counts are temporarily unavailable.",
+    unreadMessages: "unread messages",
+    pendingAppointments: "pending appointments",
   },
   ar: {
     brand: "إدارة العيادة",
@@ -57,17 +66,62 @@ const translations = {
       { href: "/admin/messages", label: "الرسائل", icon: "messages", permission: "MESSAGES" },
       { href: "/admin/doctors", label: "الأطباء", icon: "doctors", permission: "DOCTORS" },
       { href: "/admin/gallery", label: "المعرض", icon: "gallery", permission: "GALLERY" },
-      { href: "/admin/videos", label: "إدارة الفيديو", icon: "video", permission: null, adminOnly: true },
+      { href: "/admin/videos", label: "إدارة الفيديو", icon: "video", permission: "VIDEOS" },
       { href: "/admin/faq", label: "الأسئلة الشائعة", icon: "faq", permission: "FAQ" },
       { href: "/admin/services", label: "الخدمات", icon: "services", permission: "SERVICES" },
-      { href: "/admin/accounts", label: "الحسابات", icon: "accounts", permission: null, adminOnly: true },
+      { href: "/admin/blogs", label: "المدونة", icon: "blogs", permission: "BLOGS" },
+      { href: "/admin/settings/contact", label: "بيانات التواصل والشبكات الاجتماعية", icon: "settings", permission: "CLINIC_SETTINGS" },
+      { href: "/admin/accounts", label: "الحسابات", icon: "accounts", permission: "ACCOUNTS" },
       { href: "/admin/settings", label: "الإعدادات", icon: "settings", permission: null },
     ] as NavItem[],
     themeLight: "فاتح",
     themeDark: "داكن",
     language: "EN",
+    enableSounds: "تفعيل أصوات التنبيه",
+    disableSounds: "إيقاف أصوات التنبيه",
+    notificationSoundError: "تعذر تفعيل الصوت. تحقق من إعدادات المتصفح.",
+    notificationsError: "أعداد التنبيهات غير متاحة مؤقتاً.",
+    unreadMessages: "رسائل غير مقروءة",
+    pendingAppointments: "مواعيد قيد الانتظار",
   },
 } as const;
+
+type NotificationSnapshot = {
+  checkedAt: string;
+  messages?: { unreadCount: number; arrivals: number; arrivalCount: number };
+  appointments?: {
+    unreadCount: number;
+    arrivals: number;
+    arrivalCount: number;
+  };
+};
+
+function playNotificationTone(context: AudioContext) {
+  if (context.state !== "running") return false;
+  try {
+    const start = context.currentTime;
+    const notes: Array<[number, number]> = [
+      [880, 0],
+      [1174, 0.14],
+    ];
+    for (const [frequency, offset] of notes) {
+      const oscillator = context.createOscillator();
+      const gain = context.createGain();
+      oscillator.type = "sine";
+      oscillator.frequency.value = frequency;
+      gain.gain.setValueAtTime(0.001, start + offset);
+      gain.gain.exponentialRampToValueAtTime(0.16, start + offset + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, start + offset + 0.12);
+      oscillator.connect(gain);
+      gain.connect(context.destination);
+      oscillator.start(start + offset);
+      oscillator.stop(start + offset + 0.13);
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 function NavIcon({
   name,
@@ -122,6 +176,12 @@ function NavIcon({
       <>
         <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
         <polyline points="14 2 14 8 20 8" />
+      </>
+    ),
+    blogs: (
+      <>
+        <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z" />
+        <path d="M4 5.5v15M8 7h8M8 11h8M8 15h5" />
       </>
     ),
     settings: (
@@ -185,20 +245,195 @@ function GlobeIcon({ className = "h-[18px] w-[18px]" }: { className?: string }) 
 export function Sidebar({ user }: { user: AdminUserPublic }) {
   const { locale, theme, toggleLocale, toggleTheme } = useDashboardSettings();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [notificationCounts, setNotificationCounts] = useState<{
+    messages?: number;
+    appointments?: number;
+  }>({});
+  const [notificationsError, setNotificationsError] = useState(false);
+  const [soundError, setSoundError] = useState(false);
+  const [soundEnabled, setSoundEnabled] = useState(false);
+  const audioContextRef = useRef<AudioContext | null>(null);
+  const soundEnabledRef = useRef(false);
+  const cursorRef = useRef<string | null>(null);
+  const arrivalCountsRef = useRef<{
+    messages?: number;
+    appointments?: number;
+  }>({});
   const pathname = usePathname();
 
   const copy = translations[locale];
   const menuButtonLabel = locale === "ar" ? "فتح القائمة" : "Open menu";
   const closeLabel = locale === "ar" ? "إغلاق القائمة" : "Close menu";
+  const canReadMessages =
+    user.role === "ADMIN" || user.permissions.includes("MESSAGES");
+  const canReadAppointments =
+    user.role === "ADMIN" || user.permissions.includes("APPOINTMENTS");
 
   const visibleNav = useMemo<NavItem[]>(() => {
     return copy.nav.filter((item) => {
-      if (item.adminOnly && user.role !== "ADMIN") return false;
       if (item.permission === null) return true;
       if (user.role === "ADMIN") return true;
       return user.permissions.includes(item.permission);
     });
   }, [copy.nav, user]);
+
+  useEffect(() => {
+    if (!canReadMessages && !canReadAppointments) return;
+
+    let disposed = false;
+    let polling = false;
+
+    async function refreshCounts(alertOnArrivals: boolean, baseline = false) {
+      if (document.visibilityState !== "visible" || polling) return;
+      polling = true;
+
+      const previousCursor = cursorRef.current;
+      const previousArrivalCounts = arrivalCountsRef.current;
+      const params = new URLSearchParams();
+      if (!baseline && previousCursor) params.set("since", previousCursor);
+      const queryString = params.toString();
+      const query = queryString ? `?${queryString}` : "";
+
+      try {
+        const response = await fetch(`/api/admin/notifications${query}`, {
+          cache: "no-store",
+        });
+        if (!response.ok) {
+          if (
+            !disposed &&
+            (response.status === 401 || response.status === 403)
+          ) {
+            setNotificationCounts({});
+            cursorRef.current = null;
+            arrivalCountsRef.current = {};
+          }
+          throw new Error("notification_fetch_failed");
+        }
+        const payload = (await response.json()) as NotificationSnapshot;
+        if (typeof payload.checkedAt !== "string") {
+          throw new Error("notification_response_invalid");
+        }
+        if (disposed) return;
+
+        cursorRef.current = payload.checkedAt;
+        arrivalCountsRef.current = {
+          ...(payload.messages
+            ? { messages: payload.messages.arrivalCount }
+            : {}),
+          ...(payload.appointments
+            ? { appointments: payload.appointments.arrivalCount }
+            : {}),
+        };
+        setNotificationCounts({
+          ...(payload.messages
+            ? { messages: payload.messages.unreadCount }
+            : {}),
+          ...(payload.appointments
+            ? { appointments: payload.appointments.unreadCount }
+            : {}),
+        });
+        setNotificationsError(false);
+
+        const hasArrivals =
+          (payload.messages?.arrivals ?? 0) > 0 ||
+          (previousCursor !== null &&
+            (payload.messages?.arrivalCount ?? 0) >
+              (previousArrivalCounts.messages ??
+                payload.messages?.arrivalCount ??
+                0)) ||
+          (payload.appointments?.arrivals ?? 0) > 0 ||
+          (previousCursor !== null &&
+            (payload.appointments?.arrivalCount ?? 0) >
+              (previousArrivalCounts.appointments ??
+                payload.appointments?.arrivalCount ??
+                0));
+        const context = audioContextRef.current;
+        if (
+          alertOnArrivals &&
+          previousCursor &&
+          hasArrivals &&
+          document.visibilityState === "visible" &&
+          soundEnabledRef.current
+        ) {
+          if (!context || !playNotificationTone(context)) {
+            soundEnabledRef.current = false;
+            setSoundEnabled(false);
+            setSoundError(true);
+          }
+        }
+      } catch {
+        if (!disposed) setNotificationsError(true);
+      } finally {
+        polling = false;
+      }
+    }
+
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        void refreshCounts(false, true);
+      }
+    };
+    const onNotificationRefresh = () => {
+      void refreshCounts(true);
+    };
+
+    void refreshCounts(false, true);
+    const interval = window.setInterval(
+      () => void refreshCounts(true),
+      30_000
+    );
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    window.addEventListener(
+      DASHBOARD_NOTIFICATIONS_REFRESH_EVENT,
+      onNotificationRefresh
+    );
+
+    return () => {
+      disposed = true;
+      window.clearInterval(interval);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      window.removeEventListener(
+        DASHBOARD_NOTIFICATIONS_REFRESH_EVENT,
+        onNotificationRefresh
+      );
+    };
+  }, [canReadAppointments, canReadMessages]);
+
+  useEffect(
+    () => () => {
+      const context = audioContextRef.current;
+      audioContextRef.current = null;
+      if (context) void context.close();
+    },
+    []
+  );
+
+  async function toggleNotificationSounds() {
+    if (soundEnabledRef.current) {
+      soundEnabledRef.current = false;
+      setSoundEnabled(false);
+      setSoundError(false);
+      return;
+    }
+
+    setSoundError(false);
+    try {
+      if (!window.AudioContext) throw new Error("audio_unavailable");
+      const context =
+        audioContextRef.current ?? new window.AudioContext();
+      audioContextRef.current = context;
+      await context.resume();
+      if (context.state !== "running") throw new Error("audio_blocked");
+
+      if (!playNotificationTone(context)) throw new Error("audio_blocked");
+      soundEnabledRef.current = true;
+      setSoundEnabled(true);
+    } catch {
+      soundEnabledRef.current = false;
+      setSoundEnabled(false);
+      setSoundError(true);
+    }
+  }
 
   function isActive(href: string): boolean {
     if (!pathname) return false;
@@ -300,6 +535,30 @@ export function Sidebar({ user }: { user: AdminUserPublic }) {
                     <NavIcon name={link.icon} />
                   </span>
                   <span className="truncate">{link.label}</span>
+                  {link.permission === "MESSAGES" &&
+                    (notificationCounts.messages ?? 0) > 0 && (
+                      <span
+                        role="status"
+                        aria-label={`${notificationCounts.messages} ${copy.unreadMessages}`}
+                        className={`${active ? "" : "ms-auto"} inline-flex min-w-5 items-center justify-center rounded-full bg-red-600 px-1.5 py-0.5 text-[10px] font-bold leading-none text-white`}
+                      >
+                        {(notificationCounts.messages ?? 0) > 99
+                          ? "99+"
+                          : notificationCounts.messages}
+                      </span>
+                    )}
+                  {link.permission === "APPOINTMENTS" &&
+                    (notificationCounts.appointments ?? 0) > 0 && (
+                      <span
+                        role="status"
+                        aria-label={`${notificationCounts.appointments} ${copy.pendingAppointments}`}
+                        className={`${active ? "" : "ms-auto"} inline-flex min-w-5 items-center justify-center rounded-full bg-red-600 px-1.5 py-0.5 text-[10px] font-bold leading-none text-white`}
+                      >
+                        {(notificationCounts.appointments ?? 0) > 99
+                          ? "99+"
+                          : notificationCounts.appointments}
+                      </span>
+                    )}
                   {active && (
                     <span
                       className="ms-auto h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--color-primary)]"
@@ -349,6 +608,29 @@ export function Sidebar({ user }: { user: AdminUserPublic }) {
                 <span>{isDark ? copy.themeLight : copy.themeDark}</span>
               </button>
             </div>
+
+            {(canReadMessages || canReadAppointments) && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => void toggleNotificationSounds()}
+                  aria-pressed={soundEnabled}
+                  className="w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-background-soft)] px-3 py-2 text-xs font-semibold text-[var(--color-foreground)] transition-colors hover:bg-[var(--color-surface)] hover:text-[var(--color-primary)] focus-visible:outline-2 focus-visible:outline-[var(--color-primary)]"
+                >
+                  {soundEnabled ? copy.disableSounds : copy.enableSounds}
+                </button>
+                {notificationsError && (
+                  <p role="status" className="text-xs text-red-600 dark:text-red-300">
+                    {copy.notificationsError}
+                  </p>
+                )}
+                {soundError && (
+                  <p role="status" className="text-xs text-red-600 dark:text-red-300">
+                    {copy.notificationSoundError}
+                  </p>
+                )}
+              </>
+            )}
 
             <LogoutButton />
           </div>

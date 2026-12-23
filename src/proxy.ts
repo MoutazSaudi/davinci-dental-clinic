@@ -1,8 +1,17 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
-export function middleware(request: NextRequest) {
-  const response = NextResponse.next();
+export function proxy(request: NextRequest) {
+  const requestHeaders = new Headers(request.headers);
+  const pathLocale = request.nextUrl.pathname.split("/")[1];
+  const locale = pathLocale === "ar" ? "ar" : "en";
+  requestHeaders.set("x-app-locale", locale);
+
+  const response = NextResponse.next({
+    request: {
+      headers: requestHeaders,
+    },
+  });
 
   // Vercel/Netlify/Cloudflare headers
   const country =

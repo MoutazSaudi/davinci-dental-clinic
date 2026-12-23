@@ -3,10 +3,9 @@ import type { RichMap, RichLang } from "./services-rich.types";
 import { homeTestimonials } from "./testimonials";
 import { homeFAQ } from "./faq";
 import { doctorCatalog } from "./doctors";
-import { clinicContactData } from "../site";
 
 // ─── Re-exports للتوافق مع الملفات التي ما زالت تستورد من services.ts ───
-export { siteConfig, clinicContactData, getAlternateUrl } from "../site";
+export { siteConfig, getAlternateUrl } from "../site";
 export { patientTestimonials } from "./testimonials";
 export { faqCatalog } from "./faq";
 export type { Testimonial, PatientTestimonial } from "./testimonials";
@@ -1088,7 +1087,6 @@ const doctors = doctorCatalog.map((d) => ({
           { title: "Oral care tips", meta: "Posted · 3 min" },
           { title: "Choosing the right orthodontics", meta: "Posted · 5 min" },
         ],
-    footer: clinicContactData,
     doctors,
   };
 }

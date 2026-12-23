@@ -122,8 +122,12 @@ export async function updateAppointment(id: string, input: AppointmentPatch, use
 
 export async function listAppointments(query: z.infer<typeof appointmentQuerySchema>, user: AdminUserPublic) {
   demand(canViewSchedule(user));
+  const canViewAll = can(user, "APPOINTMENTS_VIEW_ALL");
+  if (!canViewAll) {
+    demand(!query.doctorId || query.doctorId === user.doctorId, "forbidden", 403);
+  }
   const where: Prisma.AppointmentWhereInput = {
-    doctorId: query.doctorId, status: query.status,
+    doctorId: canViewAll ? query.doctorId : user.doctorId, status: query.status,
     patientName: query.patient ? { contains: query.patient, mode: "insensitive" } : undefined,
     scheduledAt: query.from || query.to ? { gte: query.from ? new Date(query.from) : undefined, lt: query.to ? new Date(query.to) : undefined } : undefined,
   };

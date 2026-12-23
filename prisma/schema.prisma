@@ -7,6 +7,34 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+model ClinicSettings {
+  id                 String   @id @default("clinic")
+  primaryPhone       String
+  additionalPhones   String[] @default([])
+  officialEmail      String
+  whatsappNumber     String
+  whatsappLink       String
+  addressAr          String
+  addressEn          String
+  streetAddressAr    String
+  streetAddressEn    String
+  localityAr         String
+  localityEn         String
+  countryCode        String   @default("SY")
+  googleMapsUrl      String
+  googleMapsEmbedUrl String?
+  latitude           Float
+  longitude          Float
+  facebookUrl        String?
+  instagramUrl       String?
+  youtubeUrl         String?
+  otherSocialLinks   Json     @default("[]")
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  @@map("ClinicSettings")
+}
+
 // A single shared showcase video for both public locales (id = "showcase").
 model VideoSetting {
   id           String   @id
@@ -54,6 +82,10 @@ enum AdminPermission {
   GALLERY
   FAQ
   SERVICES
+  CLINIC_SETTINGS
+  ACCOUNTS
+  VIDEOS
+  BLOGS
 }
 
 enum MessageStatus {
@@ -293,29 +325,40 @@ model TestimonialTranslation {
 
 model BlogPost {
   id           String                @id @default(cuid())
-  slug         String                @unique
   status       ContentStatus         @default(DRAFT)
   publishedAt  DateTime?
+  featuredImage String?
+  featured     Boolean               @default(false)
   createdAt    DateTime              @default(now())
   updatedAt    DateTime              @updatedAt
   translations BlogPostTranslation[]
 
   @@index([status, publishedAt])
   @@index([createdAt])
+  @@index([featured, status, publishedAt])
 }
 
 model BlogPostTranslation {
-  id             String   @id @default(cuid())
-  post           BlogPost @relation(fields: [postId], references: [id], onDelete: Cascade)
-  postId         String
-  locale         String
-  title          String
-  excerpt        String?
-  content        String?
-  seoTitle       String?
-  seoDescription String?
+  id                 String        @id @default(cuid())
+  post               BlogPost      @relation(fields: [postId], references: [id], onDelete: Cascade)
+  postId             String
+  locale             String
+  slug               String
+  title              String
+  excerpt            String?
+  content            String?
+  contentBlocks      Json?
+  category           String?
+  author             String?
+  featuredImageAlt   String?
+  status             ContentStatus @default(DRAFT)
+  publishedAt        DateTime?
+  seoTitle           String?
+  seoDescription     String?
 
+  @@unique([locale, slug])
   @@unique([postId, locale])
+  @@index([postId, status, publishedAt])
 }
 
 // ───────────────────────── Appointments ─────────────────────────

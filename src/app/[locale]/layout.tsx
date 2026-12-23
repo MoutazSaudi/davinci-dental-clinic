@@ -3,8 +3,12 @@ import { Cairo, Inter } from "next/font/google";
 import { Footer } from "@/components/website/Footer";
 import { Header } from "@/components/website/Header";
 import { LocationSelector } from "@/components/website/LocationSelector";
-import { clinicContactData, siteConfig } from "@/data/site";
+import { siteConfig } from "@/data/site";
+import { localizeClinicLocation } from "@/data/seo";
 import { getMessages, locales, type Locale } from "@/lib/i18n";
+import { getClinicSettings } from "@/lib/services/clinic-settings.service";
+
+export const dynamic = "force-dynamic";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -25,32 +29,35 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
   const safeLocale: Locale = locale === "ar" ? "ar" : "en";
+  const settings = await getClinicSettings();
+  const defaultTitle = localizeClinicLocation(
+    siteConfig.defaultTitle[safeLocale],
+    safeLocale,
+    settings
+  );
+  const defaultDescription = localizeClinicLocation(
+    siteConfig.defaultDescription[safeLocale],
+    safeLocale,
+    settings
+  );
 
   return {
     metadataBase: new URL(siteConfig.baseUrl),
 
     title: {
-      default: siteConfig.defaultTitle[safeLocale],
+      default: defaultTitle,
       template: `%s | ${siteConfig.siteName[safeLocale]}`,
     },
 
-    description: siteConfig.defaultDescription[safeLocale],
+    description: defaultDescription,
 
     applicationName: siteConfig.siteName[safeLocale],
-
-    alternates: {
-      languages: {
-        [siteConfig.hreflang.ar]: `${siteConfig.baseUrl}/ar`,
-        [siteConfig.hreflang.en]: `${siteConfig.baseUrl}/en`,
-        "x-default": `${siteConfig.baseUrl}/en`,
-      },
-    },
 
     openGraph: {
       type: "website",
       siteName: siteConfig.siteName[safeLocale],
-      title: siteConfig.defaultTitle[safeLocale],
-      description: siteConfig.defaultDescription[safeLocale],
+      title: defaultTitle,
+      description: defaultDescription,
       locale: siteConfig.ogLocale[safeLocale],
       images: [
         {
@@ -92,24 +99,28 @@ export default async function LocaleLayout({
   const safeLocale: Locale = locale === "ar" ? "ar" : "en";
   const isArabic = safeLocale === "ar";
   const messages = getMessages(safeLocale);
+  const settings = await getClinicSettings();
+  const localizedAddress = isArabic ? settings.addressAr : settings.addressEn;
+  const clinicCountry =
+    localizedAddress.split(/[،,]/).pop()?.trim() || settings.countryCode;
 
   return (
     <div
       dir={isArabic ? "rtl" : "ltr"}
       className={`${inter.variable} ${cairo.variable} min-h-screen bg-[#f6f9f8] text-[#172b36]`}
     >
-      <LocationSelector locale={safeLocale} />
+      <LocationSelector
+        locale={safeLocale}
+        clinicCity={isArabic ? settings.localityAr : settings.localityEn}
+        clinicCountry={clinicCountry}
+      />
       <Header locale={safeLocale} nav={messages.nav} />
 
       {children}
 
       <Footer
         locale={safeLocale}
-        footer={{
-          phone: clinicContactData.phone,
-          email: clinicContactData.email,
-          address: clinicContactData.address[safeLocale],
-        }}
+        settings={settings}
         nav={messages.nav}
       />
     </div>

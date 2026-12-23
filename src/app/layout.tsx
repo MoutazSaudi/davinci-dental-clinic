@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Cairo, Inter } from "next/font/google";
+import { headers } from "next/headers";
 import { siteConfig } from "@/data/site";
 import Script from "next/script";
 import "./globals.css";
@@ -16,10 +17,8 @@ const cairo = Cairo({
   display: "swap",
 });
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || siteConfig.baseUrl;
-
 export const metadata: Metadata = {
-  metadataBase: new URL(siteUrl),
+  metadataBase: new URL(siteConfig.baseUrl),
   title: {
     default: `${siteConfig.siteName.en} | Dental Clinic in Damascus, Syria`,
     template: `%s | ${siteConfig.siteName.en}`,
@@ -36,14 +35,6 @@ export const metadata: Metadata = {
     "Amal Dental Clinic",
     "Damascus dental clinic",
   ],
-  alternates: {
-    canonical: siteConfig.baseUrl,
-    languages: {
-      en: siteConfig.baseUrl,
-      ar: `${siteConfig.baseUrl}/ar`,
-      "x-default": siteConfig.baseUrl,
-    },
-  },
   openGraph: {
     type: "website",
     title: `${siteConfig.siteName.en} | Dental Clinic in Damascus, Syria`,
@@ -81,12 +72,15 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
+  const locale = (await headers()).get("x-app-locale") === "ar" ? "ar" : "en";
+
   return (
     <html
-      lang="en"
+      lang={locale}
+      dir={locale === "ar" ? "rtl" : "ltr"}
       className={`${inter.variable} ${cairo.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-[#f6f9f8]">

@@ -1,13 +1,12 @@
 import type { MetadataRoute } from "next";
+import { siteConfig } from "@/data/site";
 
 export default function robots(): MetadataRoute.Robots {
-  const host = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
-
   return {
     rules: {
       userAgent: "*",
-      disallow: ["/admin", "/private"],
+      disallow: ["/api/admin", "/private"],
     },
-    sitemap: `${host}/sitemap.xml`,
+    sitemap: `${siteConfig.baseUrl}/sitemap.xml`,
   };
 }

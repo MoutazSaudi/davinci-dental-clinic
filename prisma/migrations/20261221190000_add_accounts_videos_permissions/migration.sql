@@ -1,0 +1,2 @@
+ALTER TYPE "AdminPermission" ADD VALUE 'ACCOUNTS';
+ALTER TYPE "AdminPermission" ADD VALUE 'VIDEOS';

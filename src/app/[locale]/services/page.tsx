@@ -4,18 +4,20 @@ import { notFound } from "next/navigation";
 import { Breadcrumbs } from "@/components/website/Breadcrumbs";
 import { PageHeader } from "@/components/website/PageHeader";
 import { ServicesGrid } from "@/components/website/ServicesGrid";
-import {
-  getCategories,
-  getCategorySlug,
-  serviceCatalog,
-} from "@/data/mock/services";
 import { locales, type Locale } from "@/lib/i18n";
+import {
+  getPublishedServices,
+  getServiceCategories,
+} from "@/lib/services/service.service";
+import { getClinicSettings } from "@/lib/services/clinic-settings.service";
 import {
   buildMetadata,
   buildPageJsonLd,
   buildBreadcrumbSchema,
   buildPageUrl,
 } from "@/data/seo";
+
+export const dynamic = "force-dynamic";
 
 /* ═══════════════════════════════════════════════════
    SEO — كل شيء من src/data/seo.ts
@@ -28,7 +30,8 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
   const safeLocale = locale === "ar" ? "ar" : "en";
-  return buildMetadata("services", safeLocale);
+  const settings = await getClinicSettings();
+  return buildMetadata("services", safeLocale, settings);
 }
 
 export function generateStaticParams() {
@@ -52,22 +55,21 @@ export default async function ServicesPage({
   }
 
   const isArabic = safeLocale === "ar";
-  const L = safeLocale as "ar" | "en";
 
-  const services = serviceCatalog.map((s) => ({
+  const [publishedServices, settings] = await Promise.all([
+    getPublishedServices(safeLocale as Locale),
+    getClinicSettings(),
+  ]);
+  const services = publishedServices.map((s) => ({
     slug: s.slug,
-    title: s.title[L],
-    shortDescription: s.shortDescription[L],
-    category: s.category[L],
-    categoryKey: getCategorySlug(s.category.en),
+    title: s.title,
+    shortDescription: s.shortDescription,
+    category: s.category,
+    categoryKey: s.categorySlug,
     image: s.image,
   }));
 
-  const categories = getCategories(L).map((c) => ({
-    slug: c.slug,
-    label: c.label,
-    count: c.count,
-  }));
+  const categories = getServiceCategories(publishedServices);
 
   /* ═══════════════════════════════════════════════════
      JSON-LD — Auto (Organization/WebSite/CollectionPage) + ItemList + Breadcrumb
@@ -93,7 +95,7 @@ export default async function ServicesPage({
     { name: isArabic ? "الخدمات" : "Services", path: "services" },
   ]);
 
-  const jsonLdBlocks = buildPageJsonLd("services", safeLocale, [
+  const jsonLdBlocks = buildPageJsonLd("services", safeLocale, settings, [
     itemListLd,
     breadcrumbLd,
   ]);

@@ -10,15 +10,19 @@ import { TestimonialsAndFAQ } from "@/components/website/TestimonialsAndFAQ";
 import { VideoShowcase } from "@/components/website/VideoShowcase";
 import { getActiveVideo } from "@/lib/services/video.service";
 import {
-  getCategories,
-  getPageContent,
-} from "@/data/mock/services";
+  getPublishedServices,
+  getServiceCategories,
+} from "@/lib/services/service.service";
+import { getPublishedDoctorBySlug } from "@/lib/services/doctors";
+import { getClinicSettings } from "@/lib/services/clinic-settings.service";
+import { getLatestPublishedBlogPosts } from "@/lib/services/blog.service";
+import { getPageContent } from "@/data/mock/services";
 import { getMessages, locales, type Locale } from "@/lib/i18n";
 import { WhatsAppFloat } from "@/components/website/WhatsAppFloat";
 import {
   buildMetadata,
   buildPageJsonLd,
-  seoDefaults,
+  localizeClinicLocation,
 } from "@/data/seo";
 
 /* ═══════════════════════════════════════════════════
@@ -32,12 +36,15 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
   const safeLocale = locale === "ar" ? "ar" : "en";
-  return buildMetadata("home", safeLocale);
+  const settings = await getClinicSettings();
+  return buildMetadata("home", safeLocale, settings);
 }
 
 export function generateStaticParams() {
   return locales.map((locale) => ({ locale }));
 }
+
+export const dynamic = "force-dynamic";
 
 /* ═══════════════════════════════════════════════════
    الصفحة
@@ -58,10 +65,26 @@ export default async function LocaleHomePage({
   const messages = getMessages(safeLocale as Locale);
   const content = getPageContent(safeLocale as Locale);
   const isArabic = safeLocale === "ar";
-  const video = await getActiveVideo();
+  const [video, publishedServices, leadDoctor, settings, blogPosts] =
+    await Promise.all([
+      getActiveVideo(),
+      getPublishedServices(safeLocale as Locale),
+      getPublishedDoctorBySlug("dr-mouhannad-saudi", safeLocale as Locale),
+      getClinicSettings(),
+      getLatestPublishedBlogPosts(safeLocale as Locale, 4),
+    ]);
+  const serviceCategories = getServiceCategories(publishedServices);
+  const heroContent = {
+    ...content.hero,
+    badge: localizeClinicLocation(content.hero.badge, safeLocale, settings),
+  };
+  const serviceFeatures = publishedServices.slice(0, 6).map((service) => ({
+    title: service.title,
+    description: service.shortDescription,
+  }));
 
   /* كل كتل JSON-LD تُبنى من seo.ts */
-  const jsonLdBlocks = buildPageJsonLd("home", safeLocale);
+  const jsonLdBlocks = buildPageJsonLd("home", safeLocale, settings);
 
   return (
     <main
@@ -76,7 +99,20 @@ export default async function LocaleHomePage({
         />
       ))}
 
-      <HeroSection locale={safeLocale as Locale} content={content.hero} />
+      <HeroSection
+        locale={safeLocale as Locale}
+        content={heroContent}
+        doctor={
+          leadDoctor
+            ? {
+                name: leadDoctor.name,
+                specialization: leadDoctor.specialization ?? "",
+                image: leadDoctor.image,
+                profileHref: `/${safeLocale}/doctors/${leadDoctor.slug}`,
+              }
+            : undefined
+        }
+      />
 
       {/* ===== Video Section ===== */}
       <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
@@ -87,7 +123,7 @@ export default async function LocaleHomePage({
           eyebrow={isArabic ? "تعرف على العيادة" : "Meet the Clinic"}
           title={
             isArabic
-              ? "جولة سريعة في عيادة دمشق"
+              ? `جولة سريعة في عيادة ${settings.localityAr}`
               : "A quick tour of Amal Dental Clinic"
           }
           description={
@@ -95,25 +131,37 @@ export default async function LocaleHomePage({
               ? "شاهد أجواء العيادة، الأجهزة الحديثة، وفريق الأطباء قبل زيارتك."
               : "See the clinic atmosphere, modern equipment, and our team before your visit."
           }
-          aspectRatio="16/9"
+          aspectRatio="9/16"
           autoPlayOnView
         />
       </section>
 
       <SignatureServicesSection
         locale={safeLocale as Locale}
-        categories={getCategories(safeLocale as Locale)}
+        categories={serviceCategories}
       />
 
       <FeaturesSection
         locale={safeLocale as Locale}
-        features={content.features}
+        features={serviceFeatures}
       />
 
       <AboutAndTeamSection
         locale={safeLocale as Locale}
         about={content.about}
         doctors={content.doctors}
+        leadDoctor={
+          leadDoctor
+            ? {
+                name: leadDoctor.name,
+                specialization: leadDoctor.specialization,
+                image: leadDoctor.image,
+              }
+            : null
+        }
+        doctorProfileHref={
+          leadDoctor ? `/${safeLocale}/doctors/${leadDoctor.slug}` : undefined
+        }
       />
 
       <section id="pricing" className="scroll-mt-28">
@@ -126,12 +174,15 @@ export default async function LocaleHomePage({
         faq={content.faq}
       />
 
-      {/* <BlogAndNewsSection locale={safeLocale as Locale} blog={content.blog} /> */}
+      <BlogAndNewsSection locale={safeLocale as Locale} posts={blogPosts} />
 
-      <WhatsAppFloat
-        locale={safeLocale as "ar" | "en"}
-        phone={seoDefaults.whatsappNumber}
-      />
+      {(settings.whatsappLink || settings.whatsappNumber) && (
+        <WhatsAppFloat
+          locale={safeLocale as "ar" | "en"}
+          phone={settings.whatsappNumber.replace(/\D/g, "")}
+          whatsappLink={settings.whatsappLink}
+        />
+      )}
     </main>
   );
 }

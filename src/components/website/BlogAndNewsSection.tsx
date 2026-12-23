@@ -1,64 +1,51 @@
-import { Card } from "@/components/ui/Card";
-
-type BlogItem = {
-  title: string;
-  meta: string;
-};
+import Link from "next/link";
+import { getMessages, type Locale } from "@/lib/i18n";
+import type { PublishedBlogPost } from "@/lib/services/blog.service";
+import { BlogArticleCard } from "./BlogArticleCard";
 
 type BlogAndNewsSectionProps = {
-  locale: "en" | "ar";
-  blog: BlogItem[];
+  locale: Locale;
+  posts: PublishedBlogPost[];
 };
 
-export function BlogAndNewsSection({ locale, blog }: BlogAndNewsSectionProps) {
+export function BlogAndNewsSection({ locale, posts }: BlogAndNewsSectionProps) {
+  if (posts.length === 0) return null;
+
+  const messages = getMessages(locale);
+  const featured = posts.find((post) => post.featured) ?? posts[0];
+  const additional = posts.filter((post) => post.id !== featured.id).slice(0, 3);
+
   return (
     <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8">
-      <div className="mb-10 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <div className="mb-9 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-teal">
-            {locale === "ar" ? "المدونة والأخبار" : "Clinic updates"}
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#2b7a78]">
+            {messages.blog.homeEyebrow}
           </p>
-          <h2 className="mt-3 text-3xl font-bold tracking-[-0.04em] text-primary sm:text-4xl">
-            {locale === "ar" ? "رؤى صحية وعناية مستمرة" : "Helpful insights for a healthier smile"}
+          <h2 className="mt-3 max-w-2xl text-3xl font-bold tracking-[-0.04em] text-[#0b3b5a] sm:text-4xl">
+            {messages.blog.homeTitle}
           </h2>
+          <p className="mt-3 max-w-2xl text-sm leading-7 text-slate-600 sm:text-base">
+            {messages.blog.homeDescription}
+          </p>
         </div>
-        <a href={`/${locale}/blog`} className="text-sm font-semibold text-primary">
-          {locale === "ar" ? "قراءة المزيد" : "Read more"}
-        </a>
+        <Link
+          href={`/${locale}/blog`}
+          className="inline-flex min-h-11 items-center justify-center rounded-full border border-[#0b3b5a]/15 bg-white px-5 text-sm font-semibold text-[#0b3b5a] transition hover:border-[#187c78] hover:text-[#187c78]"
+        >
+          {messages.blog.viewAll}
+        </Link>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[1.2fr_0.8fr]">
-        <div className="grid gap-5 md:grid-cols-3">
-          {blog.map((post) => (
-            <Card key={post.title} className="rounded-[28px] border border-border bg-surface p-5 shadow-sm">
-              <div className="rounded-[22px] bg-mint-light p-4">
-                <div className="h-28 rounded-[18px] bg-mint" />
-              </div>
-              <p className="mt-4 text-xs uppercase tracking-[0.18em] text-foreground-light">{post.meta}</p>
-              <h3 className="mt-3 text-lg font-bold text-primary">{post.title}</h3>
-            </Card>
-          ))}
-        </div>
-
-        <div className="rounded-[30px] border border-border bg-background-soft p-6 shadow-sm">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-teal">
-            {locale === "ar" ? "روابط سريعة" : "Quick links"}
-          </p>
-          <ul className="mt-6 space-y-4">
-            <li className="rounded-2xl border border-border bg-surface px-4 py-3 text-sm text-foreground-muted">
-              {locale === "ar" ? "الجدولة والتواصل" : "Appointments and contact"}
-            </li>
-            <li className="rounded-2xl border border-border bg-surface px-4 py-3 text-sm text-foreground-muted">
-              {locale === "ar" ? "مركز رعاية الأطفال" : "Children’s dental care"}
-            </li>
-            <li className="rounded-2xl border border-border bg-surface px-4 py-3 text-sm text-foreground-muted">
-              {locale === "ar" ? "خطط العلاج الوقائي" : "Preventive care plans"}
-            </li>
-            <li className="rounded-2xl border border-border bg-surface px-4 py-3 text-sm text-foreground-muted">
-              {locale === "ar" ? "الأسئلة الشائعة" : "Common questions"}
-            </li>
-          </ul>
-        </div>
+      <div className="grid gap-5 lg:grid-cols-2">
+        <BlogArticleCard post={featured} locale={locale} featured />
+        {additional.length > 0 && (
+          <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-1">
+            {additional.map((post) => (
+              <BlogArticleCard key={post.id} post={post} locale={locale} />
+            ))}
+          </div>
+        )}
       </div>
     </section>
   );

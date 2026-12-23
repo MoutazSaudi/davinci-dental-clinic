@@ -11,5 +11,24 @@
     "blog": "Blog",
     "contact": "Contact",
     "appointment": "Appointment"
+  },
+  "blog": {
+    "title": "Blog",
+    "homeEyebrow": "From the clinic",
+    "homeTitle": "Ideas for thoughtful dental care",
+    "homeDescription": "Explore articles about oral health, everyday care, and dental services.",
+    "viewAll": "View all articles",
+    "readArticle": "Read article",
+    "featured": "Featured article",
+    "backToBlog": "Back to the blog",
+    "related": "Related articles",
+    "tableOfContents": "In this article",
+    "share": "Share this article",
+    "publishedOn": "Published",
+    "empty": "There are no published articles yet.",
+    "page": "Page",
+    "previous": "Previous",
+    "next": "Next",
+    "paginationLabel": "Blog pagination"
   }
 }

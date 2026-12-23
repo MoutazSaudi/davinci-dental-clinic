@@ -4,6 +4,7 @@ import { Breadcrumbs } from "@/components/website/Breadcrumbs";
 import { PageHeader } from "@/components/website/PageHeader";
 import { GalleryGrid } from "@/components/website/GalleryGrid";
 import { getPublishedGalleryAlbums } from "@/lib/services/gallery";
+import { getClinicSettings } from "@/lib/services/clinic-settings.service";
 import { locales, type Locale } from "@/lib/i18n";
 import {
   buildMetadata,
@@ -25,7 +26,8 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
   const safeLocale = locale === "ar" ? "ar" : "en";
-  return buildMetadata("gallery", safeLocale);
+  const settings = await getClinicSettings();
+  return buildMetadata("gallery", safeLocale, settings);
 }
 
 export function generateStaticParams() {
@@ -55,10 +57,11 @@ export default async function GalleryPage({
     { name: isArabic ? "المعرض" : "Gallery", path: "gallery" },
   ]);
 
-  const jsonLdBlocks = buildPageJsonLd("gallery", safeLocale, [breadcrumbLd]);
-
-  // ← من قاعدة البيانات بدلًا من الـ mock
-  const albums = await getPublishedGalleryAlbums();
+  const [settings, albums] = await Promise.all([
+    getClinicSettings(),
+    getPublishedGalleryAlbums(),
+  ]);
+  const jsonLdBlocks = buildPageJsonLd("gallery", safeLocale, settings, [breadcrumbLd]);
 
   return (
     <main

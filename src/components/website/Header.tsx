@@ -53,10 +53,10 @@ export function Header({ locale, nav }: HeaderProps) {
     //   label: nav.faq || (locale === "ar" ? "الأسئلة" : "FAQ"),
     //   href: `/${locale}/faq`,
     // },
-    // {
-    //   label: nav.blog || (locale === "ar" ? "المدونة" : "Blog"),
-    //   href: `/${locale}/blog`,
-    // },
+    {
+      label: nav.blog || (locale === "ar" ? "المدونة" : "Blog"),
+      href: `/${locale}/blog`,
+    },
     {
       label: nav.prices || (locale === "ar" ? "الأسعار" : "Prices"),
       href: `/${locale}#pricing`,
@@ -141,8 +141,8 @@ export function Header({ locale, nav }: HeaderProps) {
             layout
             className={`flex items-center transition-all ${
               shouldBeDark
-                ? "gap-5 bg-transparent px-0 py-0 backdrop-blur-none"
-                : "gap-8 rounded-full bg-white/10 px-10 py-3.5 backdrop-blur-md"
+                ? "gap-3 bg-transparent px-0 py-0 backdrop-blur-none sm:gap-5"
+                : "gap-4 rounded-full bg-white/10 px-6 py-3.5 backdrop-blur-md lg:gap-8 lg:px-10"
             }`}
           >
             {items.map((item) => (
@@ -150,7 +150,7 @@ export function Header({ locale, nav }: HeaderProps) {
                 key={item.href}
                 href={item.href}
                 className={`font-semibold text-white transition-opacity hover:opacity-80 whitespace-nowrap ${
-                  shouldBeDark ? "text-xs" : "text-sm"
+                  shouldBeDark ? "text-[11px] sm:text-xs" : "text-xs lg:text-sm"
                 }`}
               >
                 {item.label}

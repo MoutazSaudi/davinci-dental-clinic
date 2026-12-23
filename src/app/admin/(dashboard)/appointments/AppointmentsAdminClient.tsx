@@ -8,6 +8,7 @@ import { TRANSITIONS } from "@/lib/appointments/policy";
 import type { AppointmentAdmin, AppointmentData, AppointmentStatus } from "./types";
 import AppointmentForm from "./AppointmentForm";
 import AdminTable from "@/components/admin/AdminTable";
+import { refreshDashboardNotifications } from "@/lib/admin/notifications";
 
 const input = "min-w-0 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-2 text-sm text-[var(--color-foreground)] focus-visible:outline-2 focus-visible:outline-[var(--color-primary)]";
 const button = "rounded-lg border border-[var(--color-border)] px-3 py-2 text-sm hover:bg-[var(--color-background-soft)] focus-visible:outline-2 focus-visible:outline-[var(--color-primary)] disabled:opacity-50";
@@ -69,6 +70,10 @@ export default function AppointmentsAdminClient() {
       const payload = await res.json();
       if (!res.ok) throw new Error(payload.error || "failed");
       setLoading(true); setVersion(v => v + 1); setNotice(text.saved);
+      if (method === "PATCH") refreshDashboardNotifications();
+      if (method === "POST" && url === "/api/admin/appointments") {
+        refreshDashboardNotifications();
+      }
     } finally { setBusy(false); }
   }
   async function change(a: AppointmentAdmin, body: Record<string, unknown>) {

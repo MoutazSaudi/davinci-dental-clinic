@@ -17,7 +17,10 @@ export async function GET(req: Request) {
     const [data, doctors, services, needingReminders] = await Promise.all([
       listAppointments(query, auth.user), getDoctorsForSelect(), getServicesForSelect(), appointmentsNeedingReminders(auth.user, new Date(), query.reminderPage),
     ]);
-    return appointmentResponse({ ...data, doctors, services, needingReminders: needingReminders.items, reminderPage: needingReminders.page, reminderNextPage: needingReminders.nextPage, capabilities: {
+    const visibleDoctors = can(auth.user, "APPOINTMENTS_VIEW_ALL")
+      ? doctors
+      : doctors.filter((doctor) => doctor.id === auth.user.doctorId);
+    return appointmentResponse({ ...data, doctors: visibleDoctors, services, needingReminders: needingReminders.items, reminderPage: needingReminders.page, reminderNextPage: needingReminders.nextPage, capabilities: {
       create: can(auth.user, "APPOINTMENTS_CREATE"), assign: can(auth.user, "APPOINTMENTS_ASSIGN"),
       contact: can(auth.user, "APPOINTMENTS_CONTACT"), status: can(auth.user, "APPOINTMENTS_STATUS"),
       reminders: can(auth.user, "APPOINTMENTS_REMIND") && can(auth.user, "APPOINTMENTS_CONTACT"),

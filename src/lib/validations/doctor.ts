@@ -17,6 +17,14 @@ export const doctorSchema = z.object({
     en: z.string().trim().optional(),
     ar: z.string().trim().optional(),
   }),
+  seoTitle: z.object({
+    en: z.string().trim().optional(),
+    ar: z.string().trim().optional(),
+  }).optional(),
+  seoDescription: z.object({
+    en: z.string().trim().optional(),
+    ar: z.string().trim().optional(),
+  }).optional(),
   image: z.string().trim().optional(),
   instagram: optionalSocialLink,
   linkedin: optionalSocialLink,

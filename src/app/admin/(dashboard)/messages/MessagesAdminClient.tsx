@@ -7,6 +7,7 @@ import {
   MessageStatus,
 } from "./types";
 import { useAdminT } from "@/app/hooks/useAdminT";
+import { refreshDashboardNotifications } from "@/lib/admin/notifications";
 
 function formatDate(iso: string, locale: "en" | "ar"): string {
   try {
@@ -63,7 +64,10 @@ export default function MessagesAdminClient() {
           body: JSON.stringify(body),
         }
       );
-      if (res.ok) await refresh();
+      if (res.ok) {
+        await refresh();
+        refreshDashboardNotifications();
+      }
     } finally {
       setBusyId(null);
     }
@@ -71,10 +75,11 @@ export default function MessagesAdminClient() {
 
   async function handleDelete(id: string) {
     if (!confirm(t.messages.deleteConfirm)) return;
-    await fetch(`/api/admin/contact?id=${encodeURIComponent(id)}`, {
+    const response = await fetch(`/api/admin/contact?id=${encodeURIComponent(id)}`, {
       method: "DELETE",
     });
     await refresh();
+    if (response.ok) refreshDashboardNotifications();
   }
 
   const stats = useMemo(

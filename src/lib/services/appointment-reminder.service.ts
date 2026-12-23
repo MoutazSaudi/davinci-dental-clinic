@@ -91,6 +91,7 @@ export async function processEmailReminders(now = new Date()) {
 export async function appointmentsNeedingReminders(user: AdminUserPublic, now = new Date(), page = 1) {
   const empty = { items: [], page, nextPage: null };
   if (!can(user, "APPOINTMENTS_REMIND") || !can(user, "APPOINTMENTS_CONTACT")) return empty;
+  const canViewAll = can(user, "APPOINTMENTS_VIEW_ALL");
   // Correlate reminders to the current revision before paginating so old sent reminders
   // and already-reminded appointments cannot hide eligible patients on later pages.
   const items = await prisma.$queryRaw<Array<{ id: string; patientName: string; scheduledAt: Date; phone: string }>>`
@@ -101,6 +102,7 @@ export async function appointmentsNeedingReminders(user: AdminUserPublic, now = 
       WHERE a."status" = 'CONFIRMED' AND a."whatsappReminderConsent" = true
         AND a."scheduledAt" > ${now} AND a."scheduledAt" <= ${new Date(now.getTime() + DAY_MS)}
         AND a."patientPhone" ~ '^[+0-9[:space:]().-]+$'
+        AND (${canViewAll} OR a."doctorId" = ${user.doctorId})
         AND NOT EXISTS (
           SELECT 1 FROM "AppointmentReminder" r
           WHERE r."appointmentId" = a."id" AND r."revision" = a."reminderRevision"
@@ -131,6 +133,7 @@ export async function markWhatsAppReminder(id: string, retry: boolean, user: Adm
     await lockAppointment(tx, id);
     const a = await tx.appointment.findUnique({ where: { id }, include: { reminders: true } });
     demand(!!a, "notFound", 404);
+    demand(can(user, "APPOINTMENTS_VIEW_ALL") || a.doctorId === user.doctorId, "forbidden", 403);
     demand(a.status === "CONFIRMED" && a.whatsappReminderConsent && !!normalizePhone(a.patientPhone) && a.scheduledAt > new Date() && a.scheduledAt.getTime() <= Date.now() + DAY_MS, "reminderIneligible", 409);
     const existing = a.reminders.find(r => r.channel === "WHATSAPP" && r.revision === a.reminderRevision);
     if (!retry && existing && ["SENT", "DELIVERED"].includes(existing.status)) return { ok: true };

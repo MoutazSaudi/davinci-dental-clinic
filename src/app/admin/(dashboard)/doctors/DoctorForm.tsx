@@ -32,6 +32,8 @@ export default function DoctorForm({
         name: { ...editing.name },
         specialization: { ...editing.specialization },
         bio: { ...editing.bio },
+        seoTitle: { ...editing.seoTitle },
+        seoDescription: { ...editing.seoDescription },
         image: editing.image,
         instagram: editing.instagram,
         linkedin: editing.linkedin,
@@ -229,7 +231,7 @@ export default function DoctorForm({
                 <Field label={t.doctors.bioEn}>
                   <textarea
                     className="w-full p-2 border rounded text-sm"
-                    rows={4}
+                    rows={14}
                     value={draft.bio.en}
                     onChange={(e) =>
                       setDraft({
@@ -243,7 +245,7 @@ export default function DoctorForm({
                   <textarea
                     className="w-full p-2 border rounded text-sm"
                     dir="rtl"
-                    rows={4}
+                    rows={14}
                     value={draft.bio.ar}
                     onChange={(e) =>
                       setDraft({
@@ -254,6 +256,75 @@ export default function DoctorForm({
                   />
                 </Field>
               </div>
+              <p className="text-xs leading-6 text-[var(--color-foreground-muted)]">
+                {t.doctors.bioFormatHint}
+              </p>
+            </div>
+          </Section>
+
+          <Section
+            title={t.doctors.sectionSeo}
+            description={t.doctors.sectionSeoDesc}
+          >
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <Field label={t.doctors.seoTitleEn}>
+                <input
+                  className="w-full p-2 border rounded text-sm"
+                  value={draft.seoTitle.en}
+                  onChange={(e) =>
+                    setDraft({
+                      ...draft,
+                      seoTitle: { ...draft.seoTitle, en: e.target.value },
+                    })
+                  }
+                />
+              </Field>
+              <Field label={t.doctors.seoTitleAr}>
+                <input
+                  className="w-full p-2 border rounded text-sm"
+                  dir="rtl"
+                  value={draft.seoTitle.ar}
+                  onChange={(e) =>
+                    setDraft({
+                      ...draft,
+                      seoTitle: { ...draft.seoTitle, ar: e.target.value },
+                    })
+                  }
+                />
+              </Field>
+              <Field label={t.doctors.seoDescriptionEn}>
+                <textarea
+                  className="w-full p-2 border rounded text-sm"
+                  rows={3}
+                  value={draft.seoDescription.en}
+                  onChange={(e) =>
+                    setDraft({
+                      ...draft,
+                      seoDescription: {
+                        ...draft.seoDescription,
+                        en: e.target.value,
+                      },
+                    })
+                  }
+                />
+              </Field>
+              <Field label={t.doctors.seoDescriptionAr}>
+                <textarea
+                  className="w-full p-2 border rounded text-sm"
+                  dir="rtl"
+                  rows={3}
+                  value={draft.seoDescription.ar}
+                  onChange={(e) =>
+                    setDraft({
+                      ...draft,
+                      seoDescription: {
+                        ...draft.seoDescription,
+                        ar: e.target.value,
+                      },
+                    })
+                  }
+                />
+              </Field>
             </div>
           </Section>
 

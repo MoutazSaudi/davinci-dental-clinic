@@ -22,7 +22,11 @@ export type AdminPermission =
   | "DOCTORS"
   | "GALLERY"
   | "FAQ"
-  | "SERVICES";
+  | "SERVICES"
+  | "CLINIC_SETTINGS"
+  | "ACCOUNTS"
+  | "VIDEOS"
+  | "BLOGS";
 
 export const ALL_PERMISSIONS: AdminPermission[] = [
   "OVERVIEW",
@@ -33,6 +37,10 @@ export const ALL_PERMISSIONS: AdminPermission[] = [
   "GALLERY",
   "FAQ",
   "SERVICES",
+  "CLINIC_SETTINGS",
+  "ACCOUNTS",
+  "VIDEOS",
+  "BLOGS",
 ];
 
 export type AdminSession = {
@@ -191,9 +199,14 @@ export function getDefaultAdminRoute(user: AdminUserPublic): string {
     "GALLERY",
     "FAQ",
     "SERVICES",
+    "CLINIC_SETTINGS",
+    "ACCOUNTS",
+    "VIDEOS",
+    "BLOGS",
   ];
   for (const p of order) {
     if (user.permissions.includes(p)) {
+      if (p === "CLINIC_SETTINGS") return "/admin/settings/contact";
       return p === "OVERVIEW" ? "/admin" : `/admin/${p.toLowerCase()}`;
     }
   }
